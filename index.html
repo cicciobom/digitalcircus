@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Amazing Digital Circus - Esplorazione 3D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+    
+    <style>
+        body, html {
+            margin: 0; padding: 0; overflow: hidden;
+            background-color: #050510;
+            font-family: 'Fredoka One', cursive, sans-serif;
+            touch-action: none;
+        }
+        
+        #gameCanvas { display: block; width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
+        .ui-panel {
+            position: absolute; background: rgba(20, 10, 40, 0.85); backdrop-filter: blur(12px);
+            border: 2px solid #ff3366; border-radius: 12px; padding: 12px; pointer-events: auto;
+            box-shadow: 0px 5px 15px rgba(0,0,0,0.5); color: white; z-index: 20; transition: all 0.3s ease;
+        }
+
+        #episodes-panel { top: 20px; left: 20px; width: 250px; max-height: 40vh; overflow-y: auto;}
+        #mission-panel { top: 20px; right: 20px; width: 280px; }
+
+        /* Scrollbar personalizzata per gli episodi */
+        #episodes-panel::-webkit-scrollbar { width: 6px; }
+        #episodes-panel::-webkit-scrollbar-thumb { background: #ff3366; border-radius: 10px; }
+
+        .panel-title {
+            color: #ffcc00; font-size: 0.9rem; text-align: center; margin-bottom: 8px;
+            text-shadow: 1px 1px 0px #cc0033; border-bottom: 1px solid rgba(255, 51, 102, 0.5);
+            padding-bottom: 5px; font-weight: bold;
+        }
+
+        .ep-item { font-size: 0.8rem; margin: 6px 0; opacity: 0.5; transition: all 0.3s ease; }
+        .ep-item.active { opacity: 1; color: #ffcc00; transform: scale(1.05); transform-origin: left center; }
+        .ep-item.done { opacity: 0.4; text-decoration: line-through; color: #32ff64; }
+
+        .mission-content { display: flex; align-items: center; gap: 12px; }
+        .mission-icon {
+            font-size: 1.8rem; background: rgba(0, 0, 0, 0.5); border-radius: 50%;
+            width: 45px; height: 45px; display: flex; justify-content: center; align-items: center;
+            border: 2px solid #ffcc00; flex-shrink: 0;
+        }
+        .mission-text { font-size: 0.95rem; line-height: 1.3; }
+
+        #crosshair {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 6px; height: 6px; background-color: #fff; border: 2px solid #ff3366;
+            border-radius: 50%; pointer-events: none; z-index: 15; box-shadow: 0 0 5px rgba(0,0,0,0.8);
+        }
+
+        #floating-name {
+            position: absolute; color: #ffcc00; font-size: 2rem; font-weight: bold;
+            text-shadow: 2px 2px 0 #cc0033, -2px -2px 0 #330066, 0 0 15px rgba(0,0,0,0.9);
+            pointer-events: none; transform: translate(-50%, -100%); z-index: 16; display: none; text-align: center;
+        }
+
+        #interaction-prompt {
+            position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8); color: #fff; padding: 10px 25px; border-radius: 30px;
+            border: 2px solid #32ff64; font-size: 1.3rem; pointer-events: none; display: none; z-index: 14;
+            box-shadow: 0 0 20px rgba(50, 255, 100, 0.4);
+        }
+
+        /* --- SOTTOTITOLI CINEMATICI --- */
+        #subtitle-container {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 25vh;
+            background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.8) 60%, transparent 100%);
+            display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+            padding-bottom: 40px; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 40;
+        }
+        #subtitle-container.active { opacity: 1; pointer-events: auto; }
+        
+        #subtitle-name {
+            color: #ffcc00; font-size: 2.2rem; text-transform: uppercase; margin-bottom: 10px;
+            text-shadow: 3px 3px 0 #cc0033, 0 0 10px rgba(255, 204, 0, 0.5); letter-spacing: 2px;
+        }
+        
+        #subtitle-text {
+            color: #fff; font-size: 1.8rem; text-align: center; max-width: 80%; line-height: 1.4;
+            text-shadow: 2px 2px 4px rgba(0,0,0,1);
+        }
+        
+        #subtitle-continue {
+            margin-top: 15px; color: #32ff64; font-size: 1.2rem; animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        /* --- SCHERMATA DI CARICAMENTO --- */
+        #loading-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #050510; display: none; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 55; color: #ffcc00; font-size: 3rem; text-shadow: 4px 4px 0 #cc0033;
+        }
+        .spinner {
+            width: 80px; height: 80px; border: 8px solid rgba(255, 204, 0, 0.3);
+            border-top: 8px solid #ffcc00; border-radius: 50%; animation: spin 1s linear infinite; margin-top: 20px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* --- STILE MENU INIZIALE --- */
+        #start-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 50; pointer-events: auto; overflow: hidden; background-color: #050510;
+        }
+
+        #start-bg-layer {
+            position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: repeating-conic-gradient(from 0deg, #cc0033 0deg 15deg, #ffcc00 15deg 30deg);
+            animation: spinBackground 60s linear infinite; z-index: -1; box-shadow: inset 0 0 200px rgba(0,0,0,0.9);
+        }
+
+        .floating-deco {
+            position: absolute; pointer-events: none; filter: drop-shadow(0px 15px 10px rgba(0,0,0,0.6));
+            animation: floatDeco 6s ease-in-out infinite; z-index: 0; width: 120px; height: 120px;
+        }
+        .floating-deco img { width: 100%; height: 100%; object-fit: contain; }
+
+        @keyframes floatDeco {
+            0%, 100% { transform: translateY(0) rotate(-5deg); }
+            50% { transform: translateY(-40px) rotate(5deg); }
+        }
+
+        .title-container {
+            background: rgba(20, 10, 40, 0.95); border: 8px solid #330066; border-radius: 40px;
+            padding: 40px 70px; text-align: center; box-shadow: 0 25px 0 #1a0836, inset 0 0 80px rgba(255, 51, 102, 0.4);
+            transform: rotate(-2deg); animation: floatContainer 4s ease-in-out infinite; z-index: 2; max-width: 90%;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        .game-logo {
+            width: 100%; max-width: 500px; margin-bottom: 20px;
+            filter: drop-shadow(0px 10px 0px #1a0836);
+        }
+
+        .circus-btn {
+            background: #ff3366; color: white; border: 5px solid #fff; padding: 15px 40px; font-size: 2.2rem;
+            border-radius: 50px; cursor: pointer; box-shadow: 0 12px 0 #990033, 0 20px 20px rgba(0,0,0,0.6);
+            transition: all 0.1s; font-family: inherit; text-transform: uppercase; width: 100%; max-width: 350px;
+            -webkit-text-stroke: 1.5px #1a0836; text-shadow: 3px 3px 0 #1a0836; margin-bottom: 20px;
+        }
+
+        .circus-btn:hover { background: #ffcc00; color: #fff; box-shadow: 0 12px 0 #cc9900, 0 20px 20px rgba(0,0,0,0.6); transform: scale(1.05); }
+        .circus-btn:active { transform: translateY(12px) scale(0.98); box-shadow: 0 0 0 #990033; }
+        
+        .btn-alt { background: #0033cc; box-shadow: 0 12px 0 #001a66, 0 20px 20px rgba(0,0,0,0.6); font-size: 1.6rem; padding: 12px 30px; }
+        .btn-alt:hover { background: #4facfe; box-shadow: 0 12px 0 #0033cc, 0 20px 20px rgba(0,0,0,0.6); }
+
+        /* YouTube Button */
+        #yt-btn {
+            position: absolute; bottom: 20px; left: 20px; width: 60px; height: 60px;
+            background-color: #FF0000; border-radius: 50%; display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.6); border: 3px solid white; z-index: 55; transition: transform 0.2s;
+            cursor: pointer;
+        }
+        #yt-btn:hover { transform: scale(1.1); }
+        #yt-btn svg { width: 30px; height: 30px; fill: white; }
+
+        @media (max-width: 900px) {
+            .title-container { padding: 20px; }
+            .game-logo { max-width: 300px; }
+            .floating-deco { display: none; }
+            #subtitle-name { font-size: 1.5rem; }
+            #subtitle-text { font-size: 1.2rem; }
+            #episodes-panel, #mission-panel { display: none; } /* Nascondi UI secondaria su mobile per spazio */
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <div id="start-bg-layer"></div>
+
+        <!-- Facce dei personaggi fluttuanti -->
+        <div class="floating-deco" id="deco-jax" style="top: 10%; left: 15%;"></div>
+        <div class="floating-deco" id="deco-ragatha" style="top: 25%; right: 10%; animation-delay: -1s;"></div>
+        <div class="floating-deco" id="deco-caine" style="bottom: 15%; left: 10%; animation-delay: -2s; width: 160px; height: 160px;"></div>
+        <div class="floating-deco" id="deco-kinger" style="bottom: 30%; right: 15%; animation-delay: -1.5s;"></div>
+        <div class="floating-deco" id="deco-gangle" style="top: 50%; left: 5%; animation-delay: -3s;"></div>
+
+        <a href="https://youtube.com/@GLITCH/videos" target="_blank" id="yt-btn" title="Guarda GLITCH su YouTube">
+            <svg viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+        </a>
+
+        <div class="title-container">
+            <img src="https://static.wikia.nocookie.net/logopedia/images/3/3f/The_Amazing_Digital_Circus_logo.png/revision/latest/scale-to-width-down/1200?cb=20240419164235" alt="The Amazing Digital Circus" class="game-logo">
+            <div class="menu-buttons">
+                <button class="circus-btn" id="start-btn">ENTRA!</button>
+                <button class="circus-btn btn-alt" onclick="document.getElementById('howto-modal').style.display='flex'">COME GIOCARE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Schermata di caricamento per le Avventure -->
+    <div id="loading-screen">
+        <div id="loading-text">CARICAMENTO AVVENTURA...</div>
+        <div class="spinner"></div>
+    </div>
+
+    <div id="howto-modal" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); backdrop-filter:blur(5px); justify-content:center; align-items:center; z-index:60;">
+        <div style="background:#1a0836; border:6px solid #4facfe; border-radius:30px; padding:40px; max-width:600px; color:white; text-align:center;">
+            <h2 style="font-size:3rem; color:#ffcc00; -webkit-text-stroke:2px #000; text-shadow:4px 4px 0 #cc0033; margin-bottom:20px;">ISTRUZIONI</h2>
+            <p style="font-size:1.2rem;">Esplora il circo, segui la trama degli episodi e parla coi personaggi!</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin:25px 0; background:rgba(0,0,0,0.3); padding:20px; border-radius:15px; text-align:left;">
+                <div><span style="color:#ffcc00; font-weight:bold;">MOUSE</span> <br>Visuale</div>
+                <div><span style="color:#ffcc00; font-weight:bold;">W A S D</span> <br>Movimento</div>
+                <div><span style="color:#ffcc00; font-weight:bold;">E</span> <br>Interagisci / Avanti Dialogo</div>
+                <div><span style="color:#ffcc00; font-weight:bold;">SPAZIO</span> <br>Salta</div>
+            </div>
+            <button style="background:#cc0033; color:white; border:4px solid #fff; padding:10px 30px; font-size:1.5rem; border-radius:30px; cursor:pointer;" onclick="this.parentElement.parentElement.style.display='none'">CHIUDI</button>
+        </div>
+    </div>
+
+    <!-- UI di Gioco -->
+    <div id="ui-layer">
+        <div id="episodes-panel" class="ui-panel">
+            <div class="panel-title">STORIA</div>
+            <div id="episodes-list"></div>
+        </div>
+        <div id="mission-panel" class="ui-panel">
+            <div class="panel-title">OBIETTIVO ATTUALE</div>
+            <div id="current-mission-content"></div>
+        </div>
+
+        <div id="crosshair"></div>
+        <div id="floating-name">Nome</div>
+        <div id="interaction-prompt">Premi <b>E</b> per parlare</div>
+
+        <!-- Sottotitoli -->
+        <div id="subtitle-container">
+            <div id="subtitle-name">Nome Personaggio</div>
+            <div id="subtitle-text">Questo è un testo di prova per i sottotitoli del dialogo.</div>
+            <div id="subtitle-continue">Premi [ E ] per continuare</div>
+        </div>
+    </div>
+
+    <script>
+        let scene, camera, renderer;
+        let playerGroup, playerSprite, cameraPivot;
+        let characters = [];
+        
+        let circusGroup = new THREE.Group();
+        let adventureGroup = new THREE.Group();
+        let currentMap = 'circus'; // 'circus' o 'adventure'
+
+        let isPlaying = false;
+        let isLocked = false; 
+        let isInDialogue = false;
+        
+        const keys = { w: false, a: false, s: false, d: false, space: false, e: false, eJustPressed: false };
+        let isGrounded = false;
+        let velocityY = 0;
+        const speed = 0.55; 
+        const gravity = 0.035;
+        const jumpForce = 0.8;
+        const mapRadius = 160; 
+
+        const raycaster = new THREE.Raycaster();
+        const centerPoint = new THREE.Vector2(0, 0);
+
+        let currentEpIndex = 0;
+        let currentStepIndex = 0;
+
+        // Dati Personaggi (immagini PNG)
+        const charData = [
+            { id: "jax", name: "Jax", color: "#aa00ff", emoji: "🐰", pngUrl: "https://static.wikia.nocookie.net/antagonists/images/c/c1/Jax_%28The_Amazing_Digital_Circus%29.png/revision/latest?cb=20240816032227" },
+            { id: "caine", name: "Caine", color: "#ff0000", emoji: "🦷", pngUrl: "https://static.wikia.nocookie.net/tadc/images/7/73/Caine_render.webp/revision/latest?cb=20240102041520" },
+            { id: "ragatha", name: "Ragatha", color: "#4facfe", emoji: "🪆", pngUrl: "https://static.wikia.nocookie.net/tadc/images/0/01/Raggie.webp/revision/latest/scale-to-width-down/250?cb=20240309012554" },
+            { id: "kinger", name: "Kinger", color: "#9900ff", emoji: "♟️", pngUrl: "https://static.wikitide.net/greatcharacterswiki/thumb/7/7e/Kinger.png/300px-Kinger.png" },
+            { id: "gangle", name: "Gangle", color: "#ff3333", emoji: "🎭", pngUrl: "https://static.wikia.nocookie.net/evanverse/images/a/ac/Gangle.webp/revision/latest?cb=20250625170244" },
+            { id: "zooble", name: "Zooble", color: "#ff00ff", emoji: "🧩", pngUrl: "https://static.wikia.nocookie.net/supermarioglitchy4/images/3/3a/ZoobleNormal.png/revision/latest?cb=20231026212723" },
+            { id: "bubble", name: "Bubble", color: "#ccffff", emoji: "🫧", pngUrl: "https://static.wikia.nocookie.net/sillyman/images/1/19/BubbleRender.webp/revision/latest/scale-to-width/360?cb=20241014012914" }
+        ];
+
+        const pomniUrl = "https://static.wikia.nocookie.net/tadc/images/5/54/Pomni_v2.png/revision/latest/scale-to-width-down/250?cb=20231109120545";
+
+        // Struttura di 9 Episodi completi con cambi di mappa
+        const episodesData = [
+            {
+                title: "Ep 1: IL PILOTA",
+                steps: [
+                    { target: "caine", icon: "🦷", desc: "Ascolta il benvenuto di Caine.", dialog: ["BENVENUTA, NUOVA ARRIVATA!", "Nel meraviglioso, incredibile, stupefacente... CIRCO DIGITALE!", "Vai a farti un giro e presentati agli altri."] },
+                    { target: "ragatha", icon: "🪆", desc: "Cerca Ragatha per il tour.", dialog: ["Ciao Pomni, benvenuta. Lo so, è difficile all'inizio.", "Non pensare all'uscita, impazziresti come Kaufmo."] },
+                    { target: "jax", icon: "🐰", desc: "Parla con Jax vicino alle porte.", dialog: ["Oh, sei tu.", "Cosa, la porta dell'uscita? Ah ah, ti hanno fatto lo scherzo del nuovo arrivato."] },
+                    { target: "caine", icon: "🦷", desc: "Torna da Caine.", dialog: ["Spero ti piaccia qui Pomni!", "Preparati per l'avventura di domani!"] }
+                ]
+            },
+            {
+                title: "Ep 2: CANYON DI CARAMELLE",
+                steps: [
+                    { target: "caine", icon: "🦷", desc: "Ricevi la missione.", dialog: ["Attenzione superstar digitali!", "Oggi andremo nel CANYON DI CARAMELLE per recuperare lo Sciroppo!"] },
+                    { action: "load_map", map: "adventure", loadText: "IN VIAGGIO VERSO IL CANYON..." },
+                    { target: "ragatha", icon: "🪆", desc: "Trova lo sciroppo (Ragatha).", dialog: ["Il canyon è enorme, ma penso di aver trovato lo sciroppo!", "Torniamo al circo prima che arrivi il mostro di cioccolato!"] },
+                    { action: "load_map", map: "circus", loadText: "RITORNO AL CIRCO..." },
+                    { target: "caine", icon: "🦷", desc: "Consegna la missione.", dialog: ["Ottimo lavoro Pomni! Avete salvato il Canyon di Caramelle!"] }
+                ]
+            },
+            {
+                title: "Ep 3: IL MISTERO DELLA MAGIONE",
+                steps: [
+                    { target: "kinger", icon: "♟️", desc: "Kinger è spaventato.", dialog: ["AHHH! Fantasmi! Caine ci ha mandato in una magione stregata!"] },
+                    { action: "load_map", map: "adventure", loadText: "CARICAMENTO MAGIONE SPETTRALE..." },
+                    { target: "gangle", icon: "🎭", desc: "Trova Gangle al buio.", dialog: ["*Sniff* Ho perso la maschera nel buio...", "Aiutami a trovarla tra i fantasmi!"] },
+                    { action: "load_map", map: "circus", loadText: "FUGA DALLA MAGIONE..." }
+                ]
+            },
+            {
+                title: "Ep 4: RESORT VIRTUALE",
+                steps: [
+                    { target: "caine", icon: "🦷", desc: "Pausa relax.", dialog: ["Oggi niente stress! Vi mando in una simulazione di spiaggia tropicale!"] },
+                    { action: "load_map", map: "adventure", loadText: "CARICAMENTO SPIAGGIA..." },
+                    { target: "jax", icon: "🐰", desc: "Jax fa i dispetti.", dialog: ["Ho nascosto la crema solare digitale di Kinger. Non dirglielo."] },
+                    { action: "load_map", map: "circus", loadText: "RITORNO ALLA TENDA..." }
+                ]
+            },
+            { title: "Ep 5: GLITCHED DUNGEON", steps: [{ target: "caine", icon: "🦷", desc: "Missione RPG.", dialog: ["Oggi sarete degli eroi!"] }, { action: "load_map", map: "adventure", loadText: "ENTRATA NEL DUNGEON..." }, { target: "zooble", icon: "🧩", desc: "Zooble non vuole giocare.", dialog: ["Non farò la parte del guerriero. Scordatelo."] }, { action: "load_map", map: "circus", loadText: "USCITA DAL DUNGEON..." }] },
+            { title: "Ep 6: IL GRANDE SPETTACOLO", steps: [{ target: "caine", icon: "🦷", desc: "Teatro.", dialog: ["Dobbiamo mettere in scena uno spettacolo per le IA!"] }, { target: "bubble", icon: "🫧", desc: "Bubble è la star.", dialog: ["Pop! Sono pronto per il mio assolo!"] }] },
+            { title: "Ep 7: INCUBO ASTRATTO", steps: [{ target: "ragatha", icon: "🪆", desc: "Pericolo Astratto.", dialog: ["Qualcuno si è astratto! Dobbiamo scendere nella cantina!"] }, { action: "load_map", map: "adventure", loadText: "DISCESA NEL VUOTO..." }, { target: "kinger", icon: "♟️", desc: "Kinger indaga.", dialog: ["Questa oscurità... mi ricorda qualcosa."] }, { action: "load_map", map: "circus", loadText: "RITORNO ALLA LUCE..." }] },
+            { title: "Ep 8: IL LABIRINTO DEI RICORDI", steps: [{ target: "caine", icon: "🦷", desc: "Nuovo livello.", dialog: ["Trovate l'uscita da questo enorme labirinto!"] }, { action: "load_map", map: "adventure", loadText: "GENERAZIONE LABIRINTO..." }, { target: "jax", icon: "🐰", desc: "Jax ha la mappa.", dialog: ["Sì, so la strada. Ma vi costerà."] }, { action: "load_map", map: "circus", loadText: "LABIRINTO COMPLETATO..." }] },
+            { title: "Ep 9: L'ATTO FINALE", steps: [{ target: "caine", icon: "🦷", desc: "L'ultimo saluto?", dialog: ["Avete completato tutto ciò che il sistema poteva offrire!"] }, { target: "ragatha", icon: "🪆", desc: "Saluta tutti.", dialog: ["Grazie per aver resistito insieme a noi, Pomni."] }] }
+        ];
+
+        window.onload = function() {
+            // Setup immagini menu
+            document.getElementById('deco-jax').innerHTML = `<img src="${charData[0].pngUrl}" alt="Jax">`;
+            document.getElementById('deco-ragatha').innerHTML = `<img src="${charData[2].pngUrl}" alt="Ragatha">`;
+            document.getElementById('deco-caine').innerHTML = `<img src="${charData[1].pngUrl}" alt="Caine">`;
+            document.getElementById('deco-kinger').innerHTML = `<img src="${charData[3].pngUrl}" alt="Kinger">`;
+            document.getElementById('deco-gangle').innerHTML = `<img src="${charData[4].pngUrl}" alt="Gangle">`;
+
+            document.getElementById('start-btn').addEventListener('click', startGame);
+            
+            updateTaskbar();
+            initThreeJS();
+            buildCircusMap();
+            buildAdventureMap();
+            createPlayerPomni();
+            createAllCharacters();
+            
+            scene.add(circusGroup);
+            scene.add(adventureGroup);
+            adventureGroup.visible = false; // Inizia nel circo
+
+            setupInputs();
+        };
+
+        function updateTaskbar() {
+            const epList = document.getElementById('episodes-list');
+            const missionContent = document.getElementById('current-mission-content');
+            if(!epList || !missionContent) return;
+
+            epList.innerHTML = '';
+            
+            if (currentEpIndex >= episodesData.length) {
+                epList.innerHTML = "<div class='ep-item active' style='color:#32ff64'>TUTTI GLI EPISODI COMPLETATI!</div>";
+                missionContent.innerHTML = "<div class='mission-text'>Non ci sono altre missioni al momento. Goditi l'esplorazione!</div>";
+                return;
+            }
+
+            episodesData.forEach((ep, index) => {
+                const epDiv = document.createElement('div');
+                epDiv.className = 'ep-item';
+                if (index < currentEpIndex) {
+                    epDiv.classList.add('done'); epDiv.innerText = `${ep.title}`;
+                } else if (index === currentEpIndex) {
+                    epDiv.classList.add('active'); epDiv.innerText = ep.title;
+                    // Scorrimento automatico alla missione attiva
+                    setTimeout(() => epDiv.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+                } else {
+                    epDiv.innerText = `Ep ${index+1}: ???`;
+                }
+                epList.appendChild(epDiv);
+            });
+
+            // Trova il prossimo step che richiede un target NPC (salta gli step "action" nel pannello)
+            let displayStep = episodesData[currentEpIndex].steps[currentStepIndex];
+            if(displayStep && displayStep.action) {
+                // Se è un'azione automatica (es: cambio mappa), mostra testo speciale o vai al prossimo
+                displayStep = { icon: "🌍", desc: "Preparati per viaggiare..." }; 
+            }
+
+            if(displayStep) {
+                missionContent.innerHTML = `
+                    <div class="mission-content">
+                        <div class="mission-icon">${displayStep.icon}</div>
+                        <div class="mission-text">${displayStep.desc}</div>
+                    </div>
+                `;
+                missionContent.parentElement.style.transform = 'scale(1.05)';
+                missionContent.parentElement.style.borderColor = '#32ff64';
+                setTimeout(() => {
+                    missionContent.parentElement.style.transform = 'scale(1)';
+                    missionContent.parentElement.style.borderColor = '#ff3366';
+                }, 500);
+            }
+        }
+
+        function initThreeJS() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x050510, 0.005);
+            camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 800);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            
+            renderer.domElement.id = 'gameCanvas';
+            document.body.insertBefore(renderer.domElement, document.body.firstChild);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfff5e6, 0.9);
+            dirLight.position.set(-50, 120, 50);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 2048; dirLight.shadow.mapSize.height = 2048;
+            dirLight.shadow.camera.near = 0.5; dirLight.shadow.camera.far = 400;
+            const d = mapRadius + 20;
+            dirLight.shadow.camera.left = -d; dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d; dirLight.shadow.camera.bottom = -d;
+            scene.add(dirLight);
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        function buildCircusMap() {
+            // Pavimento a scacchi
+            const canvasFloor = document.createElement('canvas');
+            canvasFloor.width = 1024; canvasFloor.height = 1024;
+            const ctxF = canvasFloor.getContext('2d');
+            for(let i=0; i<8; i++) {
+                for(let j=0; j<8; j++) {
+                    ctxF.fillStyle = (i+j)%2 === 0 ? '#e6b800' : '#b3002d'; 
+                    ctxF.fillRect(i*128, j*128, 128, 128);
+                }
+            }
+            const floorTex = new THREE.CanvasTexture(canvasFloor);
+            floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(20, 20);
+            const floorGeo = new THREE.CylinderGeometry(mapRadius, mapRadius, 2, 64);
+            const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.2 });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.position.y = -1; floor.receiveShadow = true;
+            circusGroup.add(floor);
+
+            // Muri Tenda
+            const canvasTent = document.createElement('canvas');
+            canvasTent.width = 1024; canvasTent.height = 1024;
+            const ctxT = canvasTent.getContext('2d');
+            for(let i=0; i<16; i++) {
+                ctxT.fillStyle = (i%2===0) ? '#e60000' : '#ffcc00';
+                ctxT.fillRect(i*64, 0, 64, 1024);
+            }
+            const tentTex = new THREE.CanvasTexture(canvasTent);
+            tentTex.wrapS = THREE.RepeatWrapping; tentTex.repeat.set(12, 1);
+            const tentGeo = new THREE.CylinderGeometry(mapRadius, mapRadius, 120, 64, 1, true);
+            const tentMat = new THREE.MeshStandardMaterial({ map: tentTex, side: THREE.DoubleSide, roughness: 0.8 });
+            const walls = new THREE.Mesh(tentGeo, tentMat);
+            walls.position.y = 60; walls.receiveShadow = true;
+            circusGroup.add(walls);
+
+            // Tetto
+            const roofGeo = new THREE.ConeGeometry(mapRadius + 5, 100, 64);
+            const roof = new THREE.Mesh(roofGeo, tentMat);
+            roof.position.y = 170;
+            circusGroup.add(roof);
+
+            // PALCO (spostato vicino al muro)
+            const stageRadius = 35;
+            const stageGeo = new THREE.CylinderGeometry(stageRadius, stageRadius + 2, 4, 32);
+            const stageMat = new THREE.MeshStandardMaterial({ color: 0x111166, roughness: 0.4 });
+            const stage = new THREE.Mesh(stageGeo, stageMat);
+            stage.position.set(mapRadius - stageRadius - 5, 2, 0); // Vicino al muro X positivo
+            stage.receiveShadow = true; stage.castShadow = true;
+            circusGroup.add(stage);
+
+            // Tende del palco ai lati
+            const curtainGeo = new THREE.CylinderGeometry(8, 8, 50, 16);
+            curtainGeo.scale(1, 1, 0.3); // Appiattite
+            const curtainMat = new THREE.MeshStandardMaterial({ color: 0x990000, roughness: 0.9 });
+            const curtainLeft = new THREE.Mesh(curtainGeo, curtainMat);
+            curtainLeft.position.set(mapRadius - 35, 25, 30);
+            circusGroup.add(curtainLeft);
+            const curtainRight = new THREE.Mesh(curtainGeo, curtainMat);
+            curtainRight.position.set(mapRadius - 35, 25, -30);
+            circusGroup.add(curtainRight);
+
+            // CUBI GIGANTI COLORATI
+            const colors = [0xff0000, 0x00ff00, 0x0000ff, 0xffff00];
+            for(let i=0; i<8; i++) {
+                const s = 15 + Math.random() * 15;
+                const cubeGeo = new THREE.BoxGeometry(s, s, s);
+                const cubeMat = new THREE.MeshStandardMaterial({ color: colors[i%4], roughness: 0.3 });
+                const cube = new THREE.Mesh(cubeGeo, cubeMat);
+                // Posizioni casuali ma lontane dal palco
+                cube.position.set((Math.random()-0.5)*150, s/2, (Math.random()-0.5)*200);
+                if(cube.position.x > 50 && Math.abs(cube.position.z) < 50) cube.position.x -= 100; // allontana dal palco
+                cube.rotation.set(0, Math.random()*Math.PI, 0);
+                cube.castShadow = true; cube.receiveShadow = true;
+                circusGroup.add(cube);
+            }
+
+            // FORTINO DI CUSCINI (Kinger's Fort)
+            const pillowMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+            for(let i=0; i<15; i++) {
+                const pillow = new THREE.Mesh(new THREE.BoxGeometry(8, 4, 8), pillowMat);
+                pillow.position.set(-80 + (Math.random()-0.5)*20, 2 + i*2, 80 + (Math.random()-0.5)*20);
+                pillow.rotation.set(Math.random()*0.2, Math.random()*Math.PI, Math.random()*0.2);
+                pillow.castShadow = true;
+                circusGroup.add(pillow);
+            }
+
+            // PORTE DELLE STANZE (Lungo il muro curvo opposto)
+            const numDoors = 10;
+            const doorGeo = new THREE.BoxGeometry(10, 18, 2);
+            for(let i=0; i<numDoors; i++) {
+                const angle = Math.PI/2 + (i / (numDoors-1)) * Math.PI; // Da 90 a 270 gradi (lato sinistro tenda)
+                const doorMat = new THREE.MeshStandardMaterial({ color: i===0 ? 0xaa0000 : 0x552222 }); // Prima porta rossa (uscita finta)
+                const door = new THREE.Mesh(doorGeo, doorMat);
+                const doorDist = mapRadius - 2;
+                door.position.set(Math.cos(angle)*doorDist, 9, Math.sin(angle)*doorDist);
+                door.rotation.y = -angle + Math.PI/2;
+                circusGroup.add(door);
+            }
+        }
+
+        function buildAdventureMap() {
+            // Un ambiente esterno generico e un po' surreale per le avventure
+            const floorGeo = new THREE.PlaneGeometry(800, 800);
+            const floorMat = new THREE.MeshStandardMaterial({ color: 0xff8833, roughness: 0.8 }); // Arancione canyon base
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            adventureGroup.add(floor);
+
+            // Elementi decorativi (alberi/funghi astratti)
+            for(let i=0; i<40; i++) {
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 20), new THREE.MeshStandardMaterial({color: 0x663300}));
+                const top = new THREE.Mesh(new THREE.SphereGeometry(10), new THREE.MeshStandardMaterial({color: 0xff33cc}));
+                trunk.position.set((Math.random()-0.5)*600, 10, (Math.random()-0.5)*600);
+                top.position.set(trunk.position.x, 25, trunk.position.z);
+                adventureGroup.add(trunk);
+                adventureGroup.add(top);
+            }
+        }
+
+        function applyCharacterTexture(name, pngUrl, mesh) {
+            const material = new THREE.MeshStandardMaterial({ 
+                transparent: true, alphaTest: 0.1, side: THREE.DoubleSide,
+                roughness: 0.8, emissive: new THREE.Color(0x000000), emissiveIntensity: 0
+            });
+            mesh.material = material;
+
+            if (pngUrl && pngUrl.trim() !== "") {
+                const loader = new THREE.TextureLoader();
+                loader.setCrossOrigin('anonymous');
+                loader.load(
+                    pngUrl,
+                    (texture) => {
+                        material.map = texture; material.needsUpdate = true;
+                        const aspect = texture.image.width / texture.image.height;
+                        mesh.geometry.dispose();
+                        mesh.geometry = new THREE.PlaneGeometry(12 * aspect, 12);
+                    }
+                );
+            }
+        }
+
+        function createPlayerPomni() {
+            playerGroup = new THREE.Group();
+            const planeGeo = new THREE.PlaneGeometry(6, 10);
+            playerSprite = new THREE.Mesh(planeGeo);
+            applyCharacterTexture("Pomni", pomniUrl, playerSprite);
+            playerSprite.position.y = 6; playerSprite.castShadow = true;
+            playerGroup.add(playerSprite);
+            
+            playerGroup.position.set(0, 0, 0); // Centro mappa iniziale
+
+            cameraPivot = new THREE.Object3D();
+            cameraPivot.position.y = 8; 
+            playerGroup.add(cameraPivot);
+
+            camera.position.set(0, 6, 28); 
+            cameraPivot.add(camera);
+            
+            scene.add(playerGroup);
+        }
+
+        function createAllCharacters() {
+            // Posizioni nel circo
+            const circusPositions = [
+                { id: "jax", x: -100, z: 0 }, // Vicino alle porte
+                { id: "caine", x: 100, z: 0 }, // Sul palco
+                { id: "ragatha", x: 20, z: -40 },
+                { id: "kinger", x: -80, z: 80 }, // Nel fortino
+                { id: "gangle", x: -20, z: 60 }, 
+                { id: "zooble", x: 50, z: 50 },  
+                { id: "bubble", x: 110, z: 10 }  // Vicino a Caine
+            ];
+
+            circusPositions.forEach(posInfo => {
+                const charInfo = charData.find(c => c.id === posInfo.id);
+                if(!charInfo) return;
+                
+                const planeGeo = new THREE.PlaneGeometry(6, 10);
+                const mesh = new THREE.Mesh(planeGeo);
+                applyCharacterTexture(charInfo.name, charInfo.pngUrl, mesh);
+                
+                let h = 6;
+                if(charInfo.id === 'caine' || charInfo.id === 'bubble') h = 10; 
+                
+                mesh.position.set(posInfo.x, h, posInfo.z);
+                mesh.castShadow = true;
+                scene.add(mesh); // Aggiunti alla scena globale, li teletrasporteremo manualmente
+
+                characters.push({
+                    id: charInfo.id, name: charInfo.name, mesh: mesh, startY: h, is3D: false,
+                    circusPos: new THREE.Vector3(posInfo.x, h, posInfo.z),
+                    advPos: new THREE.Vector3(posInfo.x * 0.5, h, posInfo.z * 0.5 + 50), // Posizioni condensate in avventura
+                    moveDir: new THREE.Vector3(Math.random()-0.5, 0, Math.random()-0.5).normalize(),
+                    moveTimer: Math.random() * 100 + 50,
+                    isStatic: (charInfo.id === 'caine' || charInfo.id === 'bubble' || charInfo.id === 'kinger')
+                });
+            });
+        }
+
+        // Sistema di cambio mappa
+        function changeMap(targetMap, loadText, onComplete) {
+            document.exitPointerLock();
+            const loadingScreen = document.getElementById('loading-screen');
+            document.getElementById('loading-text').innerText = loadText;
+            loadingScreen.style.display = 'flex';
+            isPlaying = false;
+
+            setTimeout(() => {
+                currentMap = targetMap;
+                if (targetMap === 'adventure') {
+                    circusGroup.visible = false;
+                    adventureGroup.visible = true;
+                    scene.fog.color.setHex(0xffaa55); // Cambia atmosfera
+                    
+                    // Muovi player
+                    playerGroup.position.set(0, 0, 0);
+                    // Muovi personaggi
+                    characters.forEach(c => c.mesh.position.copy(c.advPos));
+                } else {
+                    circusGroup.visible = true;
+                    adventureGroup.visible = false;
+                    scene.fog.color.setHex(0x050510);
+                    
+                    playerGroup.position.set(0, 0, 0);
+                    characters.forEach(c => c.mesh.position.copy(c.circusPos));
+                }
+
+                loadingScreen.style.display = 'none';
+                isPlaying = true;
+                renderer.domElement.requestPointerLock();
+                if(onComplete) onComplete();
+            }, 2000); // Finto tempo di caricamento (2 secondi)
+        }
+
+        function setupInputs() {
+            document.addEventListener('keydown', (e) => {
+                if(e.key.toLowerCase() === 'w') keys.w = true;
+                if(e.key.toLowerCase() === 'a') keys.a = true;
+                if(e.key.toLowerCase() === 's') keys.s = true;
+                if(e.key.toLowerCase() === 'd') keys.d = true;
+                if(e.key === ' ') keys.space = true;
+                if(e.key.toLowerCase() === 'e') {
+                    if(!keys.e) keys.eJustPressed = true;
+                    keys.e = true;
+                }
+            });
+
+            document.addEventListener('keyup', (e) => {
+                if(e.key.toLowerCase() === 'w') keys.w = false;
+                if(e.key.toLowerCase() === 'a') keys.a = false;
+                if(e.key.toLowerCase() === 's') keys.s = false;
+                if(e.key.toLowerCase() === 'd') keys.d = false;
+                if(e.key === ' ') keys.space = false;
+                if(e.key.toLowerCase() === 'e') keys.e = false;
+            });
+
+            const canvas = renderer.domElement;
+            canvas.addEventListener('click', () => {
+                if(isPlaying && !isLocked && !isInDialogue) canvas.requestPointerLock();
+            });
+
+            document.addEventListener('pointerlockchange', () => {
+                isLocked = document.pointerLockElement === canvas;
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if(!isLocked || isInDialogue) return;
+                const sensitivity = 0.002;
+                playerGroup.rotation.y -= e.movementX * sensitivity;
+                cameraPivot.rotation.x -= e.movementY * sensitivity;
+                cameraPivot.rotation.x = Math.max(-Math.PI/3, Math.min(Math.PI/6, cameraPivot.rotation.x));
+            });
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            isPlaying = true;
+            renderer.domElement.requestPointerLock();
+            animate();
+        }
+
+        let dialogData = { lines: [], currentIndex: 0, callback: null };
+
+        function startDialogue(speakerName, linesArray, onComplete) {
+            isInDialogue = true;
+            keys.eJustPressed = false;
+            dialogData.lines = linesArray;
+            dialogData.currentIndex = 0;
+            dialogData.callback = onComplete;
+
+            document.getElementById('subtitle-name').innerText = speakerName;
+            document.getElementById('subtitle-text').innerText = dialogData.lines[0];
+            document.getElementById('subtitle-container').classList.add('active');
+        }
+
+        function advanceDialogue() {
+            dialogData.currentIndex++;
+            if (dialogData.currentIndex < dialogData.lines.length) {
+                document.getElementById('subtitle-text').innerText = dialogData.lines[dialogData.currentIndex];
+            } else {
+                document.getElementById('subtitle-container').classList.remove('active');
+                isInDialogue = false;
+                if(dialogData.callback) dialogData.callback();
+            }
+        }
+
+        function processNextStoryStep() {
+            currentStepIndex++;
+            let currentEpisodeData = episodesData[currentEpIndex];
+            
+            // Controlla se il prossimo step è un'azione (es: cambio mappa)
+            if (currentStepIndex < currentEpisodeData.steps.length) {
+                let nextStep = currentEpisodeData.steps[currentStepIndex];
+                if (nextStep.action === "load_map") {
+                    changeMap(nextStep.map, nextStep.loadText || "CARICAMENTO...", () => {
+                        // Dopo il caricamento, avanza automaticamente allo step successivo
+                        processNextStoryStep();
+                    });
+                } else {
+                    updateTaskbar();
+                }
+            } else {
+                // Fine Episodio
+                currentEpIndex++;
+                currentStepIndex = 0;
+                
+                // Se il nuovo episodio inizia con un'azione, processala
+                if(currentEpIndex < episodesData.length && episodesData[currentEpIndex].steps[0].action) {
+                     processNextStoryStep();
+                } else {
+                    updateTaskbar();
+                }
+            }
+        }
+
+        function checkInteractions() {
+            if(isInDialogue) {
+                if (keys.eJustPressed) {
+                    keys.eJustPressed = false;
+                    advanceDialogue();
+                }
+                return; 
+            }
+
+            characters.forEach(c => c.mesh.material.emissive.setHex(0x000000));
+
+            const prompt = document.getElementById('interaction-prompt');
+            const floatingName = document.getElementById('floating-name');
+            prompt.style.display = 'none';
+            floatingName.style.display = 'none';
+
+            if (currentEpIndex >= episodesData.length) return;
+
+            raycaster.setFromCamera(centerPoint, camera);
+            const intersects = raycaster.intersectObjects(characters.map(c => c.mesh));
+
+            if (intersects.length > 0) {
+                const hitMesh = intersects[0].object;
+                const nearestChar = characters.find(c => c.mesh === hitMesh);
+
+                if (nearestChar) {
+                    const dist = playerGroup.position.distanceTo(nearestChar.mesh.position);
+
+                    if (dist < 80) {
+                        const charPos = nearestChar.mesh.position.clone();
+                        charPos.y += 12; 
+                        charPos.project(camera);
+                        const x = (charPos.x * 0.5 + 0.5) * window.innerWidth;
+                        const y = (charPos.y * -0.5 + 0.5) * window.innerHeight;
+                        
+                        if (charPos.z < 1) {
+                            floatingName.innerText = nearestChar.name;
+                            floatingName.style.left = `${x}px`; floatingName.style.top = `${y}px`;
+                            floatingName.style.display = 'block';
+                        }
+                    }
+
+                    if (dist < 25) {
+                        nearestChar.mesh.material.emissive.setHex(0x333333); 
+                        prompt.style.display = 'block';
+
+                        if (keys.eJustPressed) {
+                            keys.eJustPressed = false;
+                            prompt.style.display = 'none';
+                            floatingName.style.display = 'none';
+                            
+                            const currentStepData = episodesData[currentEpIndex].steps[currentStepIndex];
+
+                            if (currentStepData && !currentStepData.action && nearestChar.id === currentStepData.target) {
+                                startDialogue(nearestChar.name, currentStepData.dialog, () => {
+                                    processNextStoryStep();
+                                });
+                            } else {
+                                let genericText = ["Sto cercando di non impazzire, Pomni.", "Oggi non è giornata."];
+                                if(nearestChar.id === 'caine') genericText = ["Vai avanti con l'avventura! Non c'è tempo da perdere!"];
+                                if(nearestChar.id === 'jax') genericText = ["Sei noiosa quanto Ragatha."];
+                                startDialogue(nearestChar.name, genericText, null);
+                            }
+                        }
+                    }
+                }
+            }
+            keys.eJustPressed = false; 
+        }
+
+        function updateNPCs(camWorldPos) {
+            characters.forEach(char => {
+                char.mesh.lookAt(camWorldPos);
+
+                if(char.id === 'caine' || char.id === 'bubble') {
+                    char.mesh.position.y = char.startY + Math.sin(Date.now() * 0.002) * 1.5;
+                }
+
+                if(!char.isStatic && !isInDialogue) {
+                    if(char.moveTimer > 0) {
+                        char.moveTimer--;
+                        const newPos = char.mesh.position.clone().add(char.moveDir.clone().multiplyScalar(0.05));
+                        
+                        // Resta nei limiti a seconda della mappa
+                        const limit = currentMap === 'circus' ? mapRadius - 20 : 300;
+                        if(newPos.length() < limit) {
+                            char.mesh.position.x = newPos.x;
+                            char.mesh.position.z = newPos.z;
+                        } else {
+                             char.moveDir.negate();
+                        }
+                    } else {
+                        char.moveDir.set(Math.random()-0.5, 0, Math.random()-0.5).normalize();
+                        char.moveTimer = Math.random() * 200 + 100;
+                    }
+                }
+            });
+        }
+
+        function animate() {
+            if (!isPlaying) return;
+            requestAnimationFrame(animate);
+
+            if (!isInDialogue) {
+                let moveDir = new THREE.Vector3(0, 0, 0);
+                if (keys.w) moveDir.z -= 1; 
+                if (keys.s) moveDir.z += 1; 
+                if (keys.a) moveDir.x -= 1; 
+                if (keys.d) moveDir.x += 1; 
+
+                if(moveDir.length() > 0) {
+                    moveDir.normalize();
+                    moveDir.applyEuler(new THREE.Euler(0, playerGroup.rotation.y, 0));
+                    playerGroup.position.add(moveDir.multiplyScalar(speed));
+                }
+
+                if (!isGrounded) velocityY -= gravity;
+                playerGroup.position.y += velocityY;
+
+                let floorLevel = 0;
+                
+                // Se siamo nel circo, controlliamo palco e fortino
+                if(currentMap === 'circus') {
+                    const stagePos = new THREE.Vector3(120, 0, 0); // Palco a x ~ 125
+                    if (Math.sqrt((playerGroup.position.x - stagePos.x)**2 + playerGroup.position.z**2) < 40) {
+                        floorLevel = 4;
+                    }
+                    
+                    const distToCenter = playerGroup.position.length();
+                    if(distToCenter > mapRadius - 5) {
+                        playerGroup.position.setLength(mapRadius - 5);
+                    }
+                }
+
+                if (playerGroup.position.y <= floorLevel) { 
+                    playerGroup.position.y = floorLevel;
+                    velocityY = 0;
+                    isGrounded = true;
+                } else {
+                    isGrounded = false;
+                }
+
+                if (keys.space && isGrounded) {
+                    velocityY = jumpForce;
+                    isGrounded = false;
+                    keys.space = false;
+                }
+            }
+
+            const camWorldPos = new THREE.Vector3();
+            camera.getWorldPosition(camWorldPos);
+            playerSprite.lookAt(camWorldPos); 
+
+            updateNPCs(camWorldPos);
+            checkInteractions();
+            
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>
