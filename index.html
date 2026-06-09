@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>The Amazing Digital Circus - Esplorazione 3D</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -11,9 +11,11 @@
     <style>
         body, html {
             margin: 0; padding: 0; overflow: hidden;
-            background-color: #050510;
+            background-color: #6eb5ff; 
             font-family: 'Fredoka One', cursive, sans-serif;
-            touch-action: none;
+            touch-action: none; 
+            user-select: none;
+            -webkit-user-select: none;
         }
         
         #gameCanvas { display: block; width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
@@ -26,9 +28,16 @@
         }
 
         #episodes-panel { top: 20px; left: 20px; width: 250px; max-height: 40vh; overflow-y: auto;}
-        #mission-panel { top: 20px; right: 20px; width: 280px; }
+        #mission-panel { top: 20px; right: 80px; width: 280px; } 
 
-        /* Scrollbar personalizzata per gli episodi */
+        #fullscreen-btn {
+            position: absolute; top: 20px; right: 20px; width: 50px; height: 50px;
+            background: rgba(20, 10, 40, 0.85); border: 2px solid #32ff64; border-radius: 12px;
+            color: #32ff64; font-size: 1.5rem; display: flex; justify-content: center; align-items: center;
+            cursor: pointer; pointer-events: auto; z-index: 25; box-shadow: 0 0 10px rgba(50, 255, 100, 0.4);
+        }
+        #fullscreen-btn:hover { background: #32ff64; color: #000; }
+
         #episodes-panel::-webkit-scrollbar { width: 6px; }
         #episodes-panel::-webkit-scrollbar-thumb { background: #ff3366; border-radius: 10px; }
 
@@ -69,7 +78,93 @@
             box-shadow: 0 0 20px rgba(50, 255, 100, 0.4);
         }
 
-        /* --- SOTTOTITOLI CINEMATICI --- */
+        /* --- CHAT IA --- */
+        #ai-chat-ui {
+            position: absolute; bottom: 30vh; left: 50%; transform: translateX(-50%);
+            background: rgba(20, 10, 40, 0.95); border: 3px solid #00d2ff; border-radius: 20px;
+            padding: 25px; display: none; flex-direction: column; align-items: center; z-index: 45;
+            box-shadow: 0 0 30px rgba(0, 210, 255, 0.6); width: 85%; max-width: 550px;
+            backdrop-filter: blur(10px); pointer-events: auto;
+        }
+        #ai-chat-input {
+            width: 100%; padding: 15px; border-radius: 12px; border: 2px solid #ffcc00; font-family: 'Fredoka One', cursive;
+            font-size: 1.3rem; outline: none; margin-bottom: 15px; background: rgba(255,255,255,0.95); color: #330066;
+        }
+        #ai-chat-send {
+            background: linear-gradient(180deg, #66ff99 0%, #32ff64 100%); color: #003300; border: 3px solid #fff; padding: 12px 35px; font-family: 'Fredoka One', cursive;
+            font-size: 1.4rem; border-radius: 15px; cursor: pointer; transition: transform 0.1s; box-shadow: 0 5px 0 #009922;
+        }
+        #ai-chat-send:active { transform: scale(0.95) translateY(5px); box-shadow: 0 0 0 #009922; }
+        #ai-chat-cancel {
+            background: linear-gradient(180deg, #ff6688 0%, #ff1a4a 100%); color: #fff; border: 3px solid #fff; padding: 12px 25px; font-family: 'Fredoka One', cursive;
+            font-size: 1.2rem; border-radius: 15px; cursor: pointer; transition: transform 0.1s; box-shadow: 0 5px 0 #990022;
+        }
+        #ai-chat-cancel:active { transform: scale(0.95) translateY(5px); box-shadow: 0 0 0 #990022; }
+
+        /* PERK RAGGI X */
+        #perk-ui {
+            position: absolute; left: 20px; top: 50%; transform: translateY(-50%);
+            pointer-events: auto; z-index: 25; display: flex; flex-direction: column; align-items: center; gap: 5px;
+        }
+        
+        #perk-btn {
+            width: 60px; height: 60px; border-radius: 50%; background: rgba(20, 10, 40, 0.85);
+            border: 3px solid #00d2ff; color: white; font-size: 1.8rem; 
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.5); cursor: pointer; position: relative; overflow: hidden;
+        }
+        
+        #perk-btn.active { border-color: #32ff64; box-shadow: 0 0 25px #32ff64; animation: pulsePerk 1s infinite; }
+        
+        #perk-cooldown {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; 
+            background: rgba(255, 51, 102, 0.6); transition: height 0.1s linear; pointer-events: none;
+        }
+        
+        #perk-label { color: #ffcc00; font-size: 1.2rem; font-weight: bold; text-shadow: 1px 1px 0 #000; }
+        #perk-timer-text { position: absolute; font-size: 1.2rem; font-weight: bold; z-index: 2; text-shadow: 1px 1px 0 #000; display: none; }
+
+        @keyframes pulsePerk { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        /* MOBILE CONTROLS */
+        #mobile-controls {
+            display: none; 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 30;
+        }
+
+        #joystick-zone {
+            position: absolute; bottom: 20px; left: 20px; width: 150px; height: 150px;
+            pointer-events: auto;
+        }
+        
+        #joystick-base {
+            position: absolute; bottom: 10px; left: 10px; width: 120px; height: 120px;
+            background: rgba(255, 255, 255, 0.1); border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%; backdrop-filter: blur(5px);
+        }
+
+        #joystick-stick {
+            position: absolute; top: 50%; left: 50%; width: 50px; height: 50px;
+            background: rgba(255, 51, 102, 0.8); border-radius: 50%;
+            transform: translate(-50%, -50%); box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        #action-buttons {
+            position: absolute; bottom: 30px; right: 30px; display: flex; gap: 15px;
+            pointer-events: auto;
+        }
+
+        .m-btn {
+            width: 70px; height: 70px; border-radius: 50%; background: rgba(0, 51, 204, 0.7);
+            border: 3px solid #4facfe; color: white; font-family: 'Fredoka One', cursive;
+            font-size: 1rem; box-shadow: 0 5px 10px rgba(0,0,0,0.5); display: flex;
+            justify-content: center; align-items: center; backdrop-filter: blur(5px);
+            text-shadow: 1px 1px 0 #000;
+        }
+        .m-btn:active { transform: scale(0.9); background: rgba(50, 255, 100, 0.8); border-color: #fff; }
+
+        /* SOTTOTITOLI */
         #subtitle-container {
             position: absolute; bottom: 0; left: 0; width: 100%; height: 25vh;
             background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.8) 60%, transparent 100%);
@@ -92,36 +187,56 @@
             margin-top: 15px; color: #32ff64; font-size: 1.2rem; animation: pulse 1.5s infinite;
         }
 
-        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-
-        /* --- SCHERMATA DI CARICAMENTO --- */
+        /* Schermata Caricamento */
         #loading-screen {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             background-color: #050510; display: none; flex-direction: column; justify-content: center; align-items: center;
-            z-index: 55; color: #ffcc00; font-size: 3rem; text-shadow: 4px 4px 0 #cc0033;
+            z-index: 55; background-image: radial-gradient(circle at center, #1a0836 0%, #000 100%);
         }
+        
+        #loading-text {
+            color: #ffcc00; font-size: 3.5rem; text-shadow: 4px 4px 0 #cc0033;
+            letter-spacing: 5px; margin-bottom: 30px; text-align: center;
+            animation: glitchText 2s infinite; padding: 0 20px;
+        }
+
+        .spinner-container { position: relative; width: 100px; height: 100px; }
+        
         .spinner {
-            width: 80px; height: 80px; border: 8px solid rgba(255, 204, 0, 0.3);
-            border-top: 8px solid #ffcc00; border-radius: 50%; animation: spin 1s linear infinite; margin-top: 20px;
+            position: absolute; top:0; left:0; width: 100%; height: 100%;
+            border: 8px dashed #ff3366; border-radius: 50%;
+            animation: spin 3s linear infinite;
+        }
+        .spinner-inner {
+            position: absolute; top: 15px; left: 15px; width: 70px; height: 70px;
+            border: 8px solid #4facfe; border-top-color: transparent; border-bottom-color: transparent; border-radius: 50%;
+            animation: spin 1.5s ease-in-out infinite reverse;
+        }
+
+        @keyframes glitchText {
+            0%, 100% { transform: translate(0); text-shadow: 4px 4px 0 #cc0033; }
+            20% { transform: translate(-2px, 2px); text-shadow: -4px -4px 0 #4facfe; }
+            40% { transform: translate(-2px, -2px); text-shadow: 4px -4px 0 #32ff64; }
+            60% { transform: translate(2px, 2px); text-shadow: -4px 4px 0 #ffcc00; }
         }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-        /* --- STILE MENU INIZIALE --- */
+        /* Menu Iniziale */
         #start-screen {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             display: flex; flex-direction: column; justify-content: center; align-items: center;
-            z-index: 50; pointer-events: auto; overflow: hidden; background-color: #050510;
+            z-index: 50; pointer-events: auto; overflow: hidden; background-color: #6eb5ff;
         }
 
         #start-bg-layer {
             position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
             background: repeating-conic-gradient(from 0deg, #cc0033 0deg 15deg, #ffcc00 15deg 30deg);
-            animation: spinBackground 60s linear infinite; z-index: -1; box-shadow: inset 0 0 200px rgba(0,0,0,0.9);
+            animation: spinBackground 60s linear infinite; z-index: -1; box-shadow: inset 0 0 200px rgba(0,0,0,0.5);
         }
 
         .floating-deco {
             position: absolute; pointer-events: none; filter: drop-shadow(0px 15px 10px rgba(0,0,0,0.6));
-            animation: floatDeco 6s ease-in-out infinite; z-index: 0; width: 120px; height: 120px;
+            animation: floatDeco 6s ease-in-out infinite; z-index: 0; width: 130px; height: 130px;
         }
         .floating-deco img { width: 100%; height: 100%; object-fit: contain; }
 
@@ -132,46 +247,65 @@
 
         .title-container {
             background: rgba(20, 10, 40, 0.95); border: 8px solid #330066; border-radius: 40px;
-            padding: 40px 70px; text-align: center; box-shadow: 0 25px 0 #1a0836, inset 0 0 80px rgba(255, 51, 102, 0.4);
-            transform: rotate(-2deg); animation: floatContainer 4s ease-in-out infinite; z-index: 2; max-width: 90%;
-            display: flex; flex-direction: column; align-items: center;
+            padding: 30px 50px; text-align: center; box-shadow: 0 15px 0 #1a0836, inset 0 0 60px rgba(255, 51, 102, 0.4);
+            transform: rotate(-2deg); animation: floatContainer 4s ease-in-out infinite; z-index: 2;
+            width: 80%; max-width: 550px; display: flex; flex-direction: column; align-items: center;
         }
 
         .game-logo {
-            width: 100%; max-width: 500px; margin-bottom: 20px;
+            width: 100%; max-width: 380px; margin-bottom: 20px;
             filter: drop-shadow(0px 10px 0px #1a0836);
         }
 
         .circus-btn {
-            background: #ff3366; color: white; border: 5px solid #fff; padding: 15px 40px; font-size: 2.2rem;
-            border-radius: 50px; cursor: pointer; box-shadow: 0 12px 0 #990033, 0 20px 20px rgba(0,0,0,0.6);
-            transition: all 0.1s; font-family: inherit; text-transform: uppercase; width: 100%; max-width: 350px;
-            -webkit-text-stroke: 1.5px #1a0836; text-shadow: 3px 3px 0 #1a0836; margin-bottom: 20px;
+            background: linear-gradient(180deg, #ff6688 0%, #ff1a4a 100%);
+            color: white; border: 5px solid #fff; padding: 15px 40px; font-size: 2.2rem;
+            border-radius: 50px; cursor: pointer; 
+            box-shadow: 0 10px 0 #990022, 0 15px 25px rgba(0,0,0,0.7);
+            transition: all 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            font-family: 'Fredoka One', cursive, sans-serif;
+            text-transform: uppercase; width: 100%; max-width: 350px; letter-spacing: 2px;
+            -webkit-text-stroke: 1.5px #1a0836; text-shadow: 3px 3px 0 #1a0836; 
+            margin-bottom: 15px; position: relative; overflow: hidden;
         }
-
-        .circus-btn:hover { background: #ffcc00; color: #fff; box-shadow: 0 12px 0 #cc9900, 0 20px 20px rgba(0,0,0,0.6); transform: scale(1.05); }
-        .circus-btn:active { transform: translateY(12px) scale(0.98); box-shadow: 0 0 0 #990033; }
         
-        .btn-alt { background: #0033cc; box-shadow: 0 12px 0 #001a66, 0 20px 20px rgba(0,0,0,0.6); font-size: 1.6rem; padding: 12px 30px; }
-        .btn-alt:hover { background: #4facfe; box-shadow: 0 12px 0 #0033cc, 0 20px 20px rgba(0,0,0,0.6); }
-
-        /* YouTube Button */
-        #yt-btn {
-            position: absolute; bottom: 20px; left: 20px; width: 60px; height: 60px;
-            background-color: #FF0000; border-radius: 50%; display: flex; justify-content: center; align-items: center;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.6); border: 3px solid white; z-index: 55; transition: transform 0.2s;
-            cursor: pointer;
+        .circus-btn:hover { 
+            background: linear-gradient(180deg, #ffdd33 0%, #ffbb00 100%);
+            box-shadow: 0 10px 0 #cc8800, 0 20px 30px rgba(0,0,0,0.8); 
+            transform: scale(1.05) translateY(-4px); 
         }
-        #yt-btn:hover { transform: scale(1.1); }
+        .circus-btn:active { transform: translateY(6px) scale(0.95); box-shadow: 0 4px 0 #990022, 0 8px 15px rgba(0,0,0,0.5); }
+        
+        .btn-alt { 
+            background: linear-gradient(180deg, #4facfe 0%, #00d2ff 100%); 
+            box-shadow: 0 10px 0 #0077b3, 0 15px 25px rgba(0,0,0,0.7); 
+            font-size: 1.5rem; padding: 12px 35px; max-width: 250px;
+        }
+
+        #social-container {
+            position: absolute; bottom: 20px; left: 20px; display: flex; gap: 15px; z-index: 55;
+        }
+
+        .social-btn {
+            width: 60px; height: 60px; border-radius: 50%; display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.7); border: 3px solid white; transition: transform 0.2s;
+            cursor: pointer; overflow: hidden; background-color: #000;
+        }
+        .social-btn:hover { transform: scale(1.15) rotate(10deg); }
+        .social-btn img { width: 100%; height: 100%; object-fit: cover; }
+        #yt-btn { background-color: #FF0000; }
         #yt-btn svg { width: 30px; height: 30px; fill: white; }
 
-        @media (max-width: 900px) {
-            .title-container { padding: 20px; }
-            .game-logo { max-width: 300px; }
+        @media (max-width: 900px) and (orientation: landscape) {
+            .title-container { padding: 15px 30px; max-width: 450px; border-width: 4px; }
+            .game-logo { max-width: 250px; margin-bottom: 10px; }
+            .circus-btn { font-size: 1.5rem; padding: 10px 25px; margin-bottom: 10px; border-width: 3px; }
+            .btn-alt { font-size: 1.2rem; padding: 8px 20px; }
             .floating-deco { display: none; }
-            #subtitle-name { font-size: 1.5rem; }
-            #subtitle-text { font-size: 1.2rem; }
-            #episodes-panel, #mission-panel { display: none; } /* Nascondi UI secondaria su mobile per spazio */
+            #episodes-panel, #mission-panel { transform: scale(0.8); transform-origin: top left; }
+            #mission-panel { transform-origin: top right; }
+            .social-btn { width: 45px; height: 45px; }
+            #perk-ui { transform: scale(0.8) translateY(-50%); transform-origin: left center; }
         }
     </style>
 </head>
@@ -180,48 +314,51 @@
     <div id="start-screen">
         <div id="start-bg-layer"></div>
 
-        <!-- Facce dei personaggi fluttuanti -->
-        <div class="floating-deco" id="deco-jax" style="top: 10%; left: 15%;"></div>
-        <div class="floating-deco" id="deco-ragatha" style="top: 25%; right: 10%; animation-delay: -1s;"></div>
-        <div class="floating-deco" id="deco-caine" style="bottom: 15%; left: 10%; animation-delay: -2s; width: 160px; height: 160px;"></div>
-        <div class="floating-deco" id="deco-kinger" style="bottom: 30%; right: 15%; animation-delay: -1.5s;"></div>
-        <div class="floating-deco" id="deco-gangle" style="top: 50%; left: 5%; animation-delay: -3s;"></div>
+        <div class="floating-deco" id="deco-jax" style="top: 10%; left: 10%;"></div>
+        <div class="floating-deco" id="deco-ragatha" style="top: 25%; right: 8%; animation-delay: -1s;"></div>
+        <div class="floating-deco" id="deco-caine" style="bottom: 10%; left: 8%; animation-delay: -2s; width: 180px; height: 180px;"></div>
+        <div class="floating-deco" id="deco-kinger" style="bottom: 25%; right: 12%; animation-delay: -1.5s;"></div>
+        <div class="floating-deco" id="deco-gangle" style="top: 50%; left: 3%; animation-delay: -3s;"></div>
 
-        <a href="https://youtube.com/@GLITCH/videos" target="_blank" id="yt-btn" title="Guarda GLITCH su YouTube">
-            <svg viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-        </a>
+        <div id="social-container">
+            <a href="https://youtube.com/@GLITCH/videos" target="_blank" id="yt-btn" class="social-btn" title="Guarda GLITCH su YouTube">
+                <svg viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+            </a>
+            <a href="https://www.glitchprod.com/" target="_blank" id="glitch-btn" class="social-btn" title="Visita Glitch Productions">
+                <img src="https://static.wikia.nocookie.net/supermarioglitchy4/images/f/fe/GlitchLogo.jpg/revision/latest?cb=20250401110053" alt="Glitch Productions">
+            </a>
+        </div>
 
         <div class="title-container">
             <img src="https://static.wikia.nocookie.net/logopedia/images/3/3f/The_Amazing_Digital_Circus_logo.png/revision/latest/scale-to-width-down/1200?cb=20240419164235" alt="The Amazing Digital Circus" class="game-logo">
-            <div class="menu-buttons">
-                <button class="circus-btn" id="start-btn">ENTRA!</button>
-                <button class="circus-btn btn-alt" onclick="document.getElementById('howto-modal').style.display='flex'">COME GIOCARE</button>
-            </div>
+            <button class="circus-btn" id="start-btn">ENTRA NEL CIRCO!</button>
+            <button class="circus-btn btn-alt" onclick="document.getElementById('howto-modal').style.display='flex'">COME GIOCARE</button>
         </div>
     </div>
 
-    <!-- Schermata di caricamento per le Avventure -->
     <div id="loading-screen">
-        <div id="loading-text">CARICAMENTO AVVENTURA...</div>
-        <div class="spinner"></div>
+        <div id="loading-text">CARICAMENTO...</div>
+        <div class="spinner-container">
+            <div class="spinner"></div>
+            <div class="spinner-inner"></div>
+        </div>
     </div>
 
     <div id="howto-modal" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); backdrop-filter:blur(5px); justify-content:center; align-items:center; z-index:60;">
-        <div style="background:#1a0836; border:6px solid #4facfe; border-radius:30px; padding:40px; max-width:600px; color:white; text-align:center;">
-            <h2 style="font-size:3rem; color:#ffcc00; -webkit-text-stroke:2px #000; text-shadow:4px 4px 0 #cc0033; margin-bottom:20px;">ISTRUZIONI</h2>
-            <p style="font-size:1.2rem;">Esplora il circo, segui la trama degli episodi e parla coi personaggi!</p>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin:25px 0; background:rgba(0,0,0,0.3); padding:20px; border-radius:15px; text-align:left;">
-                <div><span style="color:#ffcc00; font-weight:bold;">MOUSE</span> <br>Visuale</div>
-                <div><span style="color:#ffcc00; font-weight:bold;">W A S D</span> <br>Movimento</div>
-                <div><span style="color:#ffcc00; font-weight:bold;">E</span> <br>Interagisci / Avanti Dialogo</div>
-                <div><span style="color:#ffcc00; font-weight:bold;">SPAZIO</span> <br>Salta</div>
+        <div style="background:#1a0836; border:6px solid #4facfe; border-radius:30px; padding:30px; max-width:600px; color:white; text-align:center;">
+            <h2 style="font-size:2.5rem; color:#ffcc00; -webkit-text-stroke:1px #000; text-shadow:3px 3px 0 #cc0033; margin-bottom:15px;">ISTRUZIONI</h2>
+            <p style="font-size:1.1rem;">Esplora il circo, raccogli gli oggetti e parla coi personaggi!</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:15px 0; background:rgba(0,0,0,0.3); padding:15px; border-radius:15px; text-align:left;">
+                <div><span style="color:#ffcc00; font-weight:bold;">PC</span> <br>WASD: Muovi<br>Mouse: Visuale<br>E: Raccogli/Parla<br>SPAZIO: Salta<br>Q: Raggi X</div>
+                <div><span style="color:#ffcc00; font-weight:bold;">MOBILE</span> <br>Joystick: Muovi<br>Scorri dx: Visuale<br>Tasti: Azioni</div>
             </div>
-            <button style="background:#cc0033; color:white; border:4px solid #fff; padding:10px 30px; font-size:1.5rem; border-radius:30px; cursor:pointer;" onclick="this.parentElement.parentElement.style.display='none'">CHIUDI</button>
+            <button class="circus-btn btn-alt" style="max-width:200px; font-size:1.2rem;" onclick="this.parentElement.parentElement.style.display='none'">CHIUDI</button>
         </div>
     </div>
 
-    <!-- UI di Gioco -->
     <div id="ui-layer">
+        <button id="fullscreen-btn" onclick="toggleFullscreen()" title="Schermo Intero">⛶</button>
+
         <div id="episodes-panel" class="ui-panel">
             <div class="panel-title">STORIA</div>
             <div id="episodes-list"></div>
@@ -233,13 +370,53 @@
 
         <div id="crosshair"></div>
         <div id="floating-name">Nome</div>
-        <div id="interaction-prompt">Premi <b>E</b> per parlare</div>
+        <div id="interaction-prompt">Premi <b>E</b> (o PARLA)</div>
 
-        <!-- Sottotitoli -->
+        <!-- CHAT IA -->
+        <div id="ai-chat-ui">
+            <div style="color:#00d2ff; font-size:1.8rem; margin-bottom:15px; text-shadow:2px 2px 0 #330066;" id="ai-chat-title">Parla con IA</div>
+            <input type="text" id="ai-chat-input" placeholder="Cosa vuoi dirgli...?" autocomplete="off">
+            <div style="display:flex; gap:15px; width: 100%; justify-content: center;">
+                <button id="ai-chat-send">INVIA A GEMINI</button>
+                <button id="ai-chat-cancel">ANNULLA</button>
+            </div>
+        </div>
+
+        <!-- IMAGEN UI: TELA MAGICA -->
+        <div id="imagen-ui" style="display:none; position:absolute; bottom:30vh; left:50%; transform:translateX(-50%); background:rgba(20,10,40,0.95); border:3px solid #ff3366; padding:25px; border-radius:20px; z-index:45; flex-direction:column; align-items:center; box-shadow:0 0 30px rgba(255,51,102,0.6); width:85%; max-width:450px; pointer-events: auto;">
+            <div style="color:#ffcc00; font-size:1.6rem; margin-bottom:15px; text-shadow:2px 2px 0 #330066;">La Tela di Gangle</div>
+            <input type="text" id="imagen-input" placeholder="Cosa deve dipingere l'IA?" autocomplete="off" style="width:100%; padding:10px; border-radius:10px; outline:none; border:2px solid #00d2ff; color:#330066; font-family:'Fredoka One', cursive; margin-bottom:15px; font-size: 1.2rem;">
+            <div id="imagen-loading" style="display:none; color:#32ff64; margin-bottom:10px; text-shadow:1px 1px 0 #000;">Sto dipingendo... 🎨</div>
+            <div style="display:flex; gap:10px;">
+                <button id="imagen-send" style="background:#ff3366; color:white; border:2px solid white; padding:10px 20px; border-radius:10px; cursor:pointer; font-family:'Fredoka One', cursive;">DIPINGI</button>
+                <button onclick="document.getElementById('imagen-ui').style.display='none'; if(window.innerWidth > 900) renderer.domElement.requestPointerLock();" style="background:#4facfe; color:white; border:2px solid white; padding:10px 20px; border-radius:10px; cursor:pointer; font-family:'Fredoka One', cursive;">CHIUDI</button>
+            </div>
+        </div>
+
+        <!-- PERK UI -->
+        <div id="perk-ui">
+            <div id="perk-btn" title="Raggi X: Trova l'oggetto!">
+                👁️
+                <div id="perk-cooldown"></div>
+                <div id="perk-timer-text">40</div>
+            </div>
+            <div id="perk-label">Q</div>
+        </div>
+
         <div id="subtitle-container">
             <div id="subtitle-name">Nome Personaggio</div>
-            <div id="subtitle-text">Questo è un testo di prova per i sottotitoli del dialogo.</div>
-            <div id="subtitle-continue">Premi [ E ] per continuare</div>
+            <div id="subtitle-text">Questo è un testo di prova.</div>
+            <div id="subtitle-continue">Premi per continuare</div>
+        </div>
+    </div>
+
+    <div id="mobile-controls">
+        <div id="joystick-zone">
+            <div id="joystick-base"><div id="joystick-stick"></div></div>
+        </div>
+        <div id="action-buttons">
+            <div class="m-btn" id="m-btn-jump">SALTA</div>
+            <div class="m-btn" id="m-btn-interact" style="background: rgba(255, 51, 102, 0.7); border-color: #ffcc00;">PARLA</div>
         </div>
     </div>
 
@@ -247,90 +424,110 @@
         let scene, camera, renderer;
         let playerGroup, playerSprite, cameraPivot;
         let characters = [];
+        let interactableItems = []; 
+        let animatedRivers = []; 
+        let magicBoardMesh; // Riferimento globale per la Tela Magica
         
-        let circusGroup = new THREE.Group();
-        let adventureGroup = new THREE.Group();
-        let currentMap = 'circus'; // 'circus' o 'adventure'
+        let mapObstacles = { circus: [], candy: [], mansion: [], beach: [], dungeon: [], void: [], maze: [] };
+        let cameraObstacles = []; 
+        
+        let maps = {
+            circus: new THREE.Group(), candy: new THREE.Group(), mansion: new THREE.Group(),
+            beach: new THREE.Group(), dungeon: new THREE.Group(), void: new THREE.Group(), maze: new THREE.Group()
+        };
+        
+        let currentMap = 'circus';
+        let isPlaying = false, isLocked = false, isInDialogue = false;
+        let isAIChatting = false, currentAIChar = null;
+        
+        const keys = { w: false, a: false, s: false, d: false, space: false, e: false, eJustPressed: false, q: false };
+        let joystickActive = false, joystickId = null, joystickDir = { x: 0, y: 0 };
+        let touchLookId = null, lastTouchX = 0, lastTouchY = 0;
 
-        let isPlaying = false;
-        let isLocked = false; 
-        let isInDialogue = false;
-        
-        const keys = { w: false, a: false, s: false, d: false, space: false, e: false, eJustPressed: false };
-        let isGrounded = false;
-        let velocityY = 0;
-        const speed = 0.55; 
-        const gravity = 0.035;
-        const jumpForce = 0.8;
-        const mapRadius = 160; 
+        let isGrounded = false, velocityY = 0;
+        const speed = 0.75, gravity = 0.035, jumpForce = 0.8, mapRadius = 160; 
+
+        let perkCooldown = 0, perkActiveTime = 0, isPerkActive = false;
+        let lastTime = performance.now();
 
         const raycaster = new THREE.Raycaster();
         const centerPoint = new THREE.Vector2(0, 0);
+        const camRaycaster = new THREE.Raycaster();
+        const idealCamPos = new THREE.Vector3(0, 5, 28);
 
         let currentEpIndex = 0;
         let currentStepIndex = 0;
 
-        // Dati Personaggi (immagini PNG)
         const charData = [
-            { id: "jax", name: "Jax", color: "#aa00ff", emoji: "🐰", pngUrl: "https://static.wikia.nocookie.net/antagonists/images/c/c1/Jax_%28The_Amazing_Digital_Circus%29.png/revision/latest?cb=20240816032227" },
-            { id: "caine", name: "Caine", color: "#ff0000", emoji: "🦷", pngUrl: "https://static.wikia.nocookie.net/tadc/images/7/73/Caine_render.webp/revision/latest?cb=20240102041520" },
-            { id: "ragatha", name: "Ragatha", color: "#4facfe", emoji: "🪆", pngUrl: "https://static.wikia.nocookie.net/tadc/images/0/01/Raggie.webp/revision/latest/scale-to-width-down/250?cb=20240309012554" },
-            { id: "kinger", name: "Kinger", color: "#9900ff", emoji: "♟️", pngUrl: "https://static.wikitide.net/greatcharacterswiki/thumb/7/7e/Kinger.png/300px-Kinger.png" },
-            { id: "gangle", name: "Gangle", color: "#ff3333", emoji: "🎭", pngUrl: "https://static.wikia.nocookie.net/evanverse/images/a/ac/Gangle.webp/revision/latest?cb=20250625170244" },
-            { id: "zooble", name: "Zooble", color: "#ff00ff", emoji: "🧩", pngUrl: "https://static.wikia.nocookie.net/supermarioglitchy4/images/3/3a/ZoobleNormal.png/revision/latest?cb=20231026212723" },
-            { id: "bubble", name: "Bubble", color: "#ccffff", emoji: "🫧", pngUrl: "https://static.wikia.nocookie.net/sillyman/images/1/19/BubbleRender.webp/revision/latest/scale-to-width/360?cb=20241014012914" }
+            { id: "jax", name: "Jax", pngUrl: "https://static.wikia.nocookie.net/antagonists/images/c/c1/Jax_%28The_Amazing_Digital_Circus%29.png/revision/latest?cb=20240816032227" },
+            { id: "caine", name: "Caine", pngUrl: "https://static.wikia.nocookie.net/tadc/images/7/73/Caine_render.webp/revision/latest?cb=20240102041520" },
+            { id: "ragatha", name: "Ragatha", pngUrl: "https://static.wikia.nocookie.net/tadc/images/0/01/Raggie.webp/revision/latest/scale-to-width-down/250?cb=20240309012554" },
+            { id: "kinger", name: "Kinger", pngUrl: "https://static.wikitide.net/greatcharacterswiki/thumb/7/7e/Kinger.png/300px-Kinger.png" },
+            { id: "gangle", name: "Gangle", pngUrl: "https://static.wikia.nocookie.net/evanverse/images/a/ac/Gangle.webp/revision/latest?cb=20250625170244" },
+            { id: "zooble", name: "Zooble", pngUrl: "https://static.wikia.nocookie.net/supermarioglitchy4/images/3/3a/ZoobleNormal.png/revision/latest?cb=20231026212723" },
+            { id: "bubble", name: "Bubble", pngUrl: "https://static.wikia.nocookie.net/sillyman/images/1/19/BubbleRender.webp/revision/latest/scale-to-width/360?cb=20241014012914" }
         ];
 
         const pomniUrl = "https://static.wikia.nocookie.net/tadc/images/5/54/Pomni_v2.png/revision/latest/scale-to-width-down/250?cb=20231109120545";
 
-        // Struttura di 9 Episodi completi con cambi di mappa
         const episodesData = [
             {
                 title: "Ep 1: IL PILOTA",
                 steps: [
-                    { target: "caine", icon: "🦷", desc: "Ascolta il benvenuto di Caine.", dialog: ["BENVENUTA, NUOVA ARRIVATA!", "Nel meraviglioso, incredibile, stupefacente... CIRCO DIGITALE!", "Vai a farti un giro e presentati agli altri."] },
-                    { target: "ragatha", icon: "🪆", desc: "Cerca Ragatha per il tour.", dialog: ["Ciao Pomni, benvenuta. Lo so, è difficile all'inizio.", "Non pensare all'uscita, impazziresti come Kaufmo."] },
-                    { target: "jax", icon: "🐰", desc: "Parla con Jax vicino alle porte.", dialog: ["Oh, sei tu.", "Cosa, la porta dell'uscita? Ah ah, ti hanno fatto lo scherzo del nuovo arrivato."] },
-                    { target: "caine", icon: "🦷", desc: "Torna da Caine.", dialog: ["Spero ti piaccia qui Pomni!", "Preparati per l'avventura di domani!"] }
+                    { target: "caine", icon: "🦷", desc: "Ascolta Caine sul palco.", dialog: ["BENVENUTA!", "Nel meraviglioso CIRCO DIGITALE!", "Vai a presentarti agli altri."] },
+                    { target: "ragatha", icon: "🪆", desc: "Cerca Ragatha nel circo.", dialog: ["Ciao Pomni. Lo so, è difficile all'inizio.", "Non pensare all'uscita."] },
+                    { target: "jax", icon: "🐰", desc: "Parla con Jax.", dialog: ["Oh, sei tu.", "Cosa, la porta dell'uscita? Ah ah, che scherzo."] },
+                    { target: "caine", icon: "🦷", desc: "Torna da Caine per concludere.", dialog: ["Preparati per l'avventura di domani!"] }
                 ]
             },
             {
                 title: "Ep 2: CANYON DI CARAMELLE",
                 steps: [
-                    { target: "caine", icon: "🦷", desc: "Ricevi la missione.", dialog: ["Attenzione superstar digitali!", "Oggi andremo nel CANYON DI CARAMELLE per recuperare lo Sciroppo!"] },
-                    { action: "load_map", map: "adventure", loadText: "IN VIAGGIO VERSO IL CANYON..." },
-                    { target: "ragatha", icon: "🪆", desc: "Trova lo sciroppo (Ragatha).", dialog: ["Il canyon è enorme, ma penso di aver trovato lo sciroppo!", "Torniamo al circo prima che arrivi il mostro di cioccolato!"] },
+                    { target: "caine", icon: "🦷", desc: "Ricevi la missione.", dialog: ["Oggi andremo nel CANYON DI CARAMELLE!", "Dovete recuperare la preziosa ampolla di Sciroppo!"] },
+                    { action: "load_map", map: "candy", loadText: "IN VIAGGIO VERSO IL CANYON..." },
+                    { item: "sciroppo", icon: "🍯", desc: "Cerca l'ampolla di Sciroppo." }, 
+                    { target: "ragatha", icon: "🪆", desc: "Mostra lo sciroppo a Ragatha.", dialog: ["L'hai trovato! Torniamo al circo prima che arrivi il mostro!"] },
                     { action: "load_map", map: "circus", loadText: "RITORNO AL CIRCO..." },
-                    { target: "caine", icon: "🦷", desc: "Consegna la missione.", dialog: ["Ottimo lavoro Pomni! Avete salvato il Canyon di Caramelle!"] }
+                    { target: "caine", icon: "🦷", desc: "Consegna la missione.", dialog: ["Ottimo lavoro Pomni! Missione completata!"] }
                 ]
             },
             {
-                title: "Ep 3: IL MISTERO DELLA MAGIONE",
+                title: "Ep 3: MISTERO DELLA MAGIONE",
                 steps: [
-                    { target: "kinger", icon: "♟️", desc: "Kinger è spaventato.", dialog: ["AHHH! Fantasmi! Caine ci ha mandato in una magione stregata!"] },
-                    { action: "load_map", map: "adventure", loadText: "CARICAMENTO MAGIONE SPETTRALE..." },
-                    { target: "gangle", icon: "🎭", desc: "Trova Gangle al buio.", dialog: ["*Sniff* Ho perso la maschera nel buio...", "Aiutami a trovarla tra i fantasmi!"] },
+                    { target: "kinger", icon: "♟️", desc: "Parla con Kinger.", dialog: ["AHHH! Fantasmi! Caine ci manda in una villa stregata!"] },
+                    { action: "load_map", map: "mansion", loadText: "CARICAMENTO MAGIONE..." },
+                    { target: "gangle", icon: "🎭", desc: "Parla con Gangle.", dialog: ["Aiutami a trovare la mia Maschera della Commedia nascosta tra le librerie!"] },
+                    { item: "maschera", icon: "🎭", desc: "Trova la Maschera della Commedia." },
                     { action: "load_map", map: "circus", loadText: "FUGA DALLA MAGIONE..." }
                 ]
             },
             {
                 title: "Ep 4: RESORT VIRTUALE",
                 steps: [
-                    { target: "caine", icon: "🦷", desc: "Pausa relax.", dialog: ["Oggi niente stress! Vi mando in una simulazione di spiaggia tropicale!"] },
-                    { action: "load_map", map: "adventure", loadText: "CARICAMENTO SPIAGGIA..." },
-                    { target: "jax", icon: "🐰", desc: "Jax fa i dispetti.", dialog: ["Ho nascosto la crema solare digitale di Kinger. Non dirglielo."] },
+                    { target: "caine", icon: "🦷", desc: "Pausa relax.", dialog: ["Oggi vi rilasserete in spiaggia!"] },
+                    { action: "load_map", map: "beach", loadText: "CARICAMENTO SPIAGGIA..." },
+                    { item: "crema", icon: "🧴", desc: "Trova la Crema Solare sepolta." },
+                    { target: "jax", icon: "🐰", desc: "Riporta la crema a Jax.", dialog: ["Oh, l'hai trovata. Che noia, volevo vedere Kinger bruciare digitalmente."] },
                     { action: "load_map", map: "circus", loadText: "RITORNO ALLA TENDA..." }
                 ]
             },
-            { title: "Ep 5: GLITCHED DUNGEON", steps: [{ target: "caine", icon: "🦷", desc: "Missione RPG.", dialog: ["Oggi sarete degli eroi!"] }, { action: "load_map", map: "adventure", loadText: "ENTRATA NEL DUNGEON..." }, { target: "zooble", icon: "🧩", desc: "Zooble non vuole giocare.", dialog: ["Non farò la parte del guerriero. Scordatelo."] }, { action: "load_map", map: "circus", loadText: "USCITA DAL DUNGEON..." }] },
-            { title: "Ep 6: IL GRANDE SPETTACOLO", steps: [{ target: "caine", icon: "🦷", desc: "Teatro.", dialog: ["Dobbiamo mettere in scena uno spettacolo per le IA!"] }, { target: "bubble", icon: "🫧", desc: "Bubble è la star.", dialog: ["Pop! Sono pronto per il mio assolo!"] }] },
-            { title: "Ep 7: INCUBO ASTRATTO", steps: [{ target: "ragatha", icon: "🪆", desc: "Pericolo Astratto.", dialog: ["Qualcuno si è astratto! Dobbiamo scendere nella cantina!"] }, { action: "load_map", map: "adventure", loadText: "DISCESA NEL VUOTO..." }, { target: "kinger", icon: "♟️", desc: "Kinger indaga.", dialog: ["Questa oscurità... mi ricorda qualcosa."] }, { action: "load_map", map: "circus", loadText: "RITORNO ALLA LUCE..." }] },
-            { title: "Ep 8: IL LABIRINTO DEI RICORDI", steps: [{ target: "caine", icon: "🦷", desc: "Nuovo livello.", dialog: ["Trovate l'uscita da questo enorme labirinto!"] }, { action: "load_map", map: "adventure", loadText: "GENERAZIONE LABIRINTO..." }, { target: "jax", icon: "🐰", desc: "Jax ha la mappa.", dialog: ["Sì, so la strada. Ma vi costerà."] }, { action: "load_map", map: "circus", loadText: "LABIRINTO COMPLETATO..." }] },
-            { title: "Ep 9: L'ATTO FINALE", steps: [{ target: "caine", icon: "🦷", desc: "L'ultimo saluto?", dialog: ["Avete completato tutto ciò che il sistema poteva offrire!"] }, { target: "ragatha", icon: "🪆", desc: "Saluta tutti.", dialog: ["Grazie per aver resistito insieme a noi, Pomni."] }] }
+            {
+                title: "Ep 5: GLITCHED DUNGEON",
+                steps: [
+                    { target: "caine", icon: "🦷", desc: "Missione RPG.", dialog: ["Sarete degli eroi! Trovate la Corona del Re!"] },
+                    { action: "load_map", map: "dungeon", loadText: "ENTRATA NEL DUNGEON..." },
+                    { item: "corona", icon: "👑", desc: "Trova la Corona nel Dungeon." },
+                    { target: "zooble", icon: "🧩", desc: "Parla con Zooble.", dialog: ["Hai la corona? Bene, ora fammi uscire da qui."] },
+                    { action: "load_map", map: "circus", loadText: "USCITA DAL DUNGEON..." }
+                ]
+            }
         ];
 
         window.onload = function() {
-            // Setup immagini menu
+            if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+                document.getElementById('mobile-controls').style.display = 'block';
+            }
+
             document.getElementById('deco-jax').innerHTML = `<img src="${charData[0].pngUrl}" alt="Jax">`;
             document.getElementById('deco-ragatha').innerHTML = `<img src="${charData[2].pngUrl}" alt="Ragatha">`;
             document.getElementById('deco-caine').innerHTML = `<img src="${charData[1].pngUrl}" alt="Caine">`;
@@ -342,72 +539,35 @@
             updateTaskbar();
             initThreeJS();
             buildCircusMap();
-            buildAdventureMap();
+            buildAdventureMaps(); 
             createPlayerPomni();
             createAllCharacters();
             
-            scene.add(circusGroup);
-            scene.add(adventureGroup);
-            adventureGroup.visible = false; // Inizia nel circo
+            for (let key in maps) {
+                scene.add(maps[key]);
+                if (key !== currentMap) maps[key].visible = false;
+            }
 
             setupInputs();
+            requestAnimationFrame(animate); 
         };
 
-        function updateTaskbar() {
-            const epList = document.getElementById('episodes-list');
-            const missionContent = document.getElementById('current-mission-content');
-            if(!epList || !missionContent) return;
-
-            epList.innerHTML = '';
-            
-            if (currentEpIndex >= episodesData.length) {
-                epList.innerHTML = "<div class='ep-item active' style='color:#32ff64'>TUTTI GLI EPISODI COMPLETATI!</div>";
-                missionContent.innerHTML = "<div class='mission-text'>Non ci sono altre missioni al momento. Goditi l'esplorazione!</div>";
-                return;
-            }
-
-            episodesData.forEach((ep, index) => {
-                const epDiv = document.createElement('div');
-                epDiv.className = 'ep-item';
-                if (index < currentEpIndex) {
-                    epDiv.classList.add('done'); epDiv.innerText = `${ep.title}`;
-                } else if (index === currentEpIndex) {
-                    epDiv.classList.add('active'); epDiv.innerText = ep.title;
-                    // Scorrimento automatico alla missione attiva
-                    setTimeout(() => epDiv.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
-                } else {
-                    epDiv.innerText = `Ep ${index+1}: ???`;
-                }
-                epList.appendChild(epDiv);
-            });
-
-            // Trova il prossimo step che richiede un target NPC (salta gli step "action" nel pannello)
-            let displayStep = episodesData[currentEpIndex].steps[currentStepIndex];
-            if(displayStep && displayStep.action) {
-                // Se è un'azione automatica (es: cambio mappa), mostra testo speciale o vai al prossimo
-                displayStep = { icon: "🌍", desc: "Preparati per viaggiare..." }; 
-            }
-
-            if(displayStep) {
-                missionContent.innerHTML = `
-                    <div class="mission-content">
-                        <div class="mission-icon">${displayStep.icon}</div>
-                        <div class="mission-text">${displayStep.desc}</div>
-                    </div>
-                `;
-                missionContent.parentElement.style.transform = 'scale(1.05)';
-                missionContent.parentElement.style.borderColor = '#32ff64';
-                setTimeout(() => {
-                    missionContent.parentElement.style.transform = 'scale(1)';
-                    missionContent.parentElement.style.borderColor = '#ff3366';
-                }, 500);
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log(`Error fullscreen: ${err.message}`);
+                });
+            } else {
+                document.exitFullscreen();
             }
         }
 
         function initThreeJS() {
             scene = new THREE.Scene();
-            scene.fog = new THREE.FogExp2(0x050510, 0.005);
-            camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 800);
+            scene.background = new THREE.Color(0x6eb5ff); // Cielo azzurro
+            scene.fog = new THREE.FogExp2(0x6eb5ff, 0.003); 
+            
+            camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1500);
             
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
             renderer.setSize(window.innerWidth, window.innerHeight);
@@ -417,15 +577,18 @@
             renderer.domElement.id = 'gameCanvas';
             document.body.insertBefore(renderer.domElement, document.body.firstChild);
 
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-            scene.add(ambientLight);
+            // Luce Emisferica per realismo globale
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
+            hemiLight.position.set(0, 200, 0);
+            scene.add(hemiLight);
 
-            const dirLight = new THREE.DirectionalLight(0xfff5e6, 0.9);
-            dirLight.position.set(-50, 120, 50);
+            // Luce Direzionale (Sole) per ombre nitide
+            const dirLight = new THREE.DirectionalLight(0xfff5e6, 0.8);
+            dirLight.position.set(-50, 150, 50);
             dirLight.castShadow = true;
             dirLight.shadow.mapSize.width = 2048; dirLight.shadow.mapSize.height = 2048;
-            dirLight.shadow.camera.near = 0.5; dirLight.shadow.camera.far = 400;
-            const d = mapRadius + 20;
+            dirLight.shadow.camera.near = 0.5; dirLight.shadow.camera.far = 500;
+            const d = mapRadius + 50;
             dirLight.shadow.camera.left = -d; dirLight.shadow.camera.right = d;
             dirLight.shadow.camera.top = d; dirLight.shadow.camera.bottom = -d;
             scene.add(dirLight);
@@ -438,122 +601,298 @@
         }
 
         function buildCircusMap() {
-            // Pavimento a scacchi
+            mapObstacles.circus = []; 
+
+            // Pavimento A Scacchi
             const canvasFloor = document.createElement('canvas');
             canvasFloor.width = 1024; canvasFloor.height = 1024;
             const ctxF = canvasFloor.getContext('2d');
-            for(let i=0; i<8; i++) {
-                for(let j=0; j<8; j++) {
-                    ctxF.fillStyle = (i+j)%2 === 0 ? '#e6b800' : '#b3002d'; 
-                    ctxF.fillRect(i*128, j*128, 128, 128);
+            for(let i=0; i<16; i++) {
+                for(let j=0; j<16; j++) {
+                    ctxF.fillStyle = (i+j)%2 === 0 ? '#ffcc00' : '#cc0033'; 
+                    ctxF.fillRect(i*64, j*64, 64, 64);
                 }
             }
+            ctxF.fillStyle = 'rgba(0, 0, 0, 0.4)';
+            ctxF.beginPath(); ctxF.arc(512, 512, 250, 0, Math.PI*2); ctxF.fill();
+
             const floorTex = new THREE.CanvasTexture(canvasFloor);
-            floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(20, 20);
+            floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(10, 10);
             const floorGeo = new THREE.CylinderGeometry(mapRadius, mapRadius, 2, 64);
-            const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.2 });
+            const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.4 });
             const floor = new THREE.Mesh(floorGeo, floorMat);
             floor.position.y = -1; floor.receiveShadow = true;
-            circusGroup.add(floor);
+            maps.circus.add(floor);
+            cameraObstacles.push(floor);
 
             // Muri Tenda
             const canvasTent = document.createElement('canvas');
             canvasTent.width = 1024; canvasTent.height = 1024;
             const ctxT = canvasTent.getContext('2d');
-            for(let i=0; i<16; i++) {
-                ctxT.fillStyle = (i%2===0) ? '#e60000' : '#ffcc00';
-                ctxT.fillRect(i*64, 0, 64, 1024);
+            for(let i=0; i<32; i++) {
+                ctxT.fillStyle = (i%2===0) ? '#cc0033' : '#ffcc00';
+                ctxT.fillRect(i*32, 0, 32, 1024);
             }
             const tentTex = new THREE.CanvasTexture(canvasTent);
-            tentTex.wrapS = THREE.RepeatWrapping; tentTex.repeat.set(12, 1);
-            const tentGeo = new THREE.CylinderGeometry(mapRadius, mapRadius, 120, 64, 1, true);
-            const tentMat = new THREE.MeshStandardMaterial({ map: tentTex, side: THREE.DoubleSide, roughness: 0.8 });
+            tentTex.wrapS = THREE.RepeatWrapping; tentTex.repeat.set(10, 1);
+            
+            const tentGeo = new THREE.CylinderGeometry(mapRadius, mapRadius, 120, 64, 1, true); 
+            const tentMat = new THREE.MeshStandardMaterial({ map: tentTex, side: THREE.DoubleSide, roughness: 0.9 });
             const walls = new THREE.Mesh(tentGeo, tentMat);
             walls.position.y = 60; walls.receiveShadow = true;
-            circusGroup.add(walls);
+            maps.circus.add(walls);
+            cameraObstacles.push(walls); 
+            mapObstacles.circus.push({ type: 'cylinder', x: 0, z: 0, radius: mapRadius - 2, h: 200, y: 0, isOuterBoundary: true }); 
 
             // Tetto
             const roofGeo = new THREE.ConeGeometry(mapRadius + 5, 100, 64);
             const roof = new THREE.Mesh(roofGeo, tentMat);
             roof.position.y = 170;
-            circusGroup.add(roof);
+            maps.circus.add(roof);
 
-            // PALCO (spostato vicino al muro)
-            const stageRadius = 35;
-            const stageGeo = new THREE.CylinderGeometry(stageRadius, stageRadius + 2, 4, 32);
-            const stageMat = new THREE.MeshStandardMaterial({ color: 0x111166, roughness: 0.4 });
-            const stage = new THREE.Mesh(stageGeo, stageMat);
-            stage.position.set(mapRadius - stageRadius - 5, 2, 0); // Vicino al muro X positivo
-            stage.receiveShadow = true; stage.castShadow = true;
-            circusGroup.add(stage);
+            // PALCO FISICO
+            const stageRadius = 38;
+            const stagePosCenter = new THREE.Vector3(mapRadius - stageRadius - 5, 0, 0);
+            
+            const stage1 = new THREE.Mesh(new THREE.CylinderGeometry(stageRadius, stageRadius + 2, 4, 32), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.8 }));
+            stage1.position.copy(stagePosCenter); stage1.position.y = 2;
+            const stage2 = new THREE.Mesh(new THREE.CylinderGeometry(stageRadius - 6, stageRadius - 4, 2, 32), new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.8 }));
+            stage2.position.copy(stagePosCenter); stage2.position.y = 5;
+            maps.circus.add(stage1); maps.circus.add(stage2);
+            
+            mapObstacles.circus.push({ type: 'cylinder', x: stagePosCenter.x, y: 0, z: stagePosCenter.z, radius: stageRadius, h: 6 });
 
-            // Tende del palco ai lati
-            const curtainGeo = new THREE.CylinderGeometry(8, 8, 50, 16);
-            curtainGeo.scale(1, 1, 0.3); // Appiattite
-            const curtainMat = new THREE.MeshStandardMaterial({ color: 0x990000, roughness: 0.9 });
-            const curtainLeft = new THREE.Mesh(curtainGeo, curtainMat);
-            curtainLeft.position.set(mapRadius - 35, 25, 30);
-            circusGroup.add(curtainLeft);
-            const curtainRight = new THREE.Mesh(curtainGeo, curtainMat);
-            curtainRight.position.set(mapRadius - 35, 25, -30);
-            circusGroup.add(curtainRight);
+            const backdropGeo = new THREE.BoxGeometry(10, 60, stageRadius * 1.8);
+            const backdropMat = new THREE.MeshStandardMaterial({ color: 0x3a1f0b });
+            const backdrop = new THREE.Mesh(backdropGeo, backdropMat);
+            backdrop.position.set(stagePosCenter.x + stageRadius - 5, 30, 0);
+            maps.circus.add(backdrop);
+            mapObstacles.circus.push({ type: 'box', x: backdrop.position.x, y: 0, z: backdrop.position.z, sizeX: 10, sizeZ: stageRadius * 1.8, h: 60 });
+            cameraObstacles.push(backdrop); 
+            
+            const curtainGeo = new THREE.CylinderGeometry(6, 6, 60, 16); curtainGeo.scale(1, 1, 0.4);
+            const curtainMat = new THREE.MeshStandardMaterial({ color: 0xcc0000, roughness: 0.9 });
+            const curtainL = new THREE.Mesh(curtainGeo, curtainMat); curtainL.position.set(stagePosCenter.x + 10, 30, stageRadius - 8);
+            const curtainR = new THREE.Mesh(curtainGeo, curtainMat); curtainR.position.set(stagePosCenter.x + 10, 30, -(stageRadius - 8));
+            maps.circus.add(curtainL); maps.circus.add(curtainR);
 
-            // CUBI GIGANTI COLORATI
-            const colors = [0xff0000, 0x00ff00, 0x0000ff, 0xffff00];
-            for(let i=0; i<8; i++) {
-                const s = 15 + Math.random() * 15;
-                const cubeGeo = new THREE.BoxGeometry(s, s, s);
-                const cubeMat = new THREE.MeshStandardMaterial({ color: colors[i%4], roughness: 0.3 });
-                const cube = new THREE.Mesh(cubeGeo, cubeMat);
-                // Posizioni casuali ma lontane dal palco
-                cube.position.set((Math.random()-0.5)*150, s/2, (Math.random()-0.5)*200);
-                if(cube.position.x > 50 && Math.abs(cube.position.z) < 50) cube.position.x -= 100; // allontana dal palco
-                cube.rotation.set(0, Math.random()*Math.PI, 0);
-                cube.castShadow = true; cube.receiveShadow = true;
-                circusGroup.add(cube);
+            // CUBI FISICI SPARSI
+            const colors = [0xff0000, 0x00ff00, 0x0055ff, 0xffff00];
+            let placedCubes = []; 
+            
+            for(let i=0; i<12; i++) {
+                const s = 15 + Math.random() * 15; 
+                let cx, cz, validPos = false, attempts = 0;
+                
+                while(!validPos && attempts < 200) {
+                    cx = (Math.random()-0.5)*220;
+                    cz = (Math.random()-0.5)*220;
+                    attempts++;
+                    
+                    if(Math.hypot(cx, cz) < 50) continue; 
+                    if(Math.hypot(cx, cz) > mapRadius - 30) continue; 
+                    if(Math.hypot(cx - stagePosCenter.x, cz - stagePosCenter.z) < stageRadius + (s/2) + 15) continue; 
+                    
+                    let overlap = false;
+                    for(let c of placedCubes) {
+                        if (Math.abs(cx - c.x) < (s/2 + c.s/2 + 5) && Math.abs(cz - c.z) < (s/2 + c.s/2 + 5)) {
+                            overlap = true; break;
+                        }
+                    }
+                    if(!overlap) validPos = true;
+                }
+
+                if(validPos) {
+                    const cubeGeo = new THREE.BoxGeometry(s, s, s);
+                    const cubeMat = new THREE.MeshStandardMaterial({ color: colors[i%4], roughness: 0.2, metalness: 0.1 });
+                    const cube = new THREE.Mesh(cubeGeo, cubeMat);
+                    cube.position.set(cx, s/2, cz);
+                    cube.castShadow = true; cube.receiveShadow = true;
+                    maps.circus.add(cube);
+                    cameraObstacles.push(cube);
+
+                    const edges = new THREE.EdgesGeometry(cubeGeo);
+                    const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xffffff, linewidth: 2 }));
+                    cube.add(line);
+
+                    placedCubes.push({x: cx, z: cz, s: s});
+                    mapObstacles.circus.push({ type: 'box', x: cx, y: 0, z: cz, sizeX: s, sizeZ: s, h: s });
+                }
             }
 
-            // FORTINO DI CUSCINI (Kinger's Fort)
-            const pillowMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
-            for(let i=0; i<15; i++) {
-                const pillow = new THREE.Mesh(new THREE.BoxGeometry(8, 4, 8), pillowMat);
-                pillow.position.set(-80 + (Math.random()-0.5)*20, 2 + i*2, 80 + (Math.random()-0.5)*20);
-                pillow.rotation.set(Math.random()*0.2, Math.random()*Math.PI, Math.random()*0.2);
-                pillow.castShadow = true;
-                circusGroup.add(pillow);
-            }
-
-            // PORTE DELLE STANZE (Lungo il muro curvo opposto)
-            const numDoors = 10;
-            const doorGeo = new THREE.BoxGeometry(10, 18, 2);
-            for(let i=0; i<numDoors; i++) {
-                const angle = Math.PI/2 + (i / (numDoors-1)) * Math.PI; // Da 90 a 270 gradi (lato sinistro tenda)
-                const doorMat = new THREE.MeshStandardMaterial({ color: i===0 ? 0xaa0000 : 0x552222 }); // Prima porta rossa (uscita finta)
-                const door = new THREE.Mesh(doorGeo, doorMat);
-                const doorDist = mapRadius - 2;
-                door.position.set(Math.cos(angle)*doorDist, 9, Math.sin(angle)*doorDist);
-                door.rotation.y = -angle + Math.PI/2;
-                circusGroup.add(door);
-            }
+            // TELA MAGICA (Generazione Immagini IA)
+            const canvasGroup = new THREE.Group();
+            const easelStand = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 15), new THREE.MeshStandardMaterial({color: 0x5c3a21, roughness: 0.9}));
+            easelStand.position.y = 7.5;
+            magicBoardMesh = new THREE.Mesh(new THREE.BoxGeometry(12, 12, 1), new THREE.MeshStandardMaterial({color: 0xffffff}));
+            magicBoardMesh.position.set(0, 12, 1);
+            canvasGroup.add(easelStand);
+            canvasGroup.add(magicBoardMesh);
+            createItem("magic_canvas", "Tela Magica di Gangle", "circus", canvasGroup, -40, 0, 40);
         }
 
-        function buildAdventureMap() {
-            // Un ambiente esterno generico e un po' surreale per le avventure
-            const floorGeo = new THREE.PlaneGeometry(800, 800);
-            const floorMat = new THREE.MeshStandardMaterial({ color: 0xff8833, roughness: 0.8 }); // Arancione canyon base
-            const floor = new THREE.Mesh(floorGeo, floorMat);
-            floor.rotation.x = -Math.PI / 2;
-            adventureGroup.add(floor);
+        function createItem(id, name, mapName, meshGroup, x, y, z) {
+            meshGroup.position.set(x, y, z);
+            
+            const outlineGroup = new THREE.Group();
+            outlineGroup.name = "outlineGroup";
+            
+            meshGroup.traverse((child) => {
+                if (child.isMesh) {
+                    const outline = new THREE.Mesh(child.geometry.clone(), new THREE.MeshBasicMaterial({color: 0xffcc00, side: THREE.BackSide, depthTest: true}));
+                    outline.scale.set(1.15, 1.15, 1.15); 
+                    outline.position.copy(child.position);
+                    outline.rotation.copy(child.rotation);
+                    outlineGroup.add(outline);
+                }
+            });
+            
+            meshGroup.add(outlineGroup);
+            meshGroup.scale.set(0.6, 0.6, 0.6); 
 
-            // Elementi decorativi (alberi/funghi astratti)
+            maps[mapName].add(meshGroup);
+            interactableItems.push({ id: id, name: name, mapName: mapName, mesh: meshGroup });
+        }
+
+        function buildAdventureMaps() {
+            // 1. CANDY CANYON
+            const candyFloor = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), new THREE.MeshStandardMaterial({color: 0xffbadd, roughness: 0.9}));
+            candyFloor.rotation.x = -Math.PI/2; maps.candy.add(candyFloor); cameraObstacles.push(candyFloor);
+            
+            const riverTex = new THREE.CanvasTexture(createRiverCanvas('#ff33cc', '#ff66dd'));
+            riverTex.wrapS = riverTex.wrapT = THREE.RepeatWrapping; riverTex.repeat.set(5, 20);
+            const candyRiver = new THREE.Mesh(new THREE.PlaneGeometry(100, 800), new THREE.MeshStandardMaterial({map: riverTex, transparent: true, opacity: 0.9}));
+            candyRiver.rotation.x = -Math.PI/2; candyRiver.position.set(100, -0.5, 0); 
+            maps.candy.add(candyRiver); animatedRivers.push(riverTex);
+
             for(let i=0; i<40; i++) {
-                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 20), new THREE.MeshStandardMaterial({color: 0x663300}));
-                const top = new THREE.Mesh(new THREE.SphereGeometry(10), new THREE.MeshStandardMaterial({color: 0xff33cc}));
-                trunk.position.set((Math.random()-0.5)*600, 10, (Math.random()-0.5)*600);
-                top.position.set(trunk.position.x, 25, trunk.position.z);
-                adventureGroup.add(trunk);
-                adventureGroup.add(top);
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 30), new THREE.MeshStandardMaterial({color: 0xffffff})); 
+                const topMat = new THREE.MeshStandardMaterial({color: (i%2===0) ? 0xff3366 : 0x33ccff, roughness: 0.3}); 
+                const top = new THREE.Mesh(new THREE.SphereGeometry(8, 32, 32), topMat); 
+
+                let cx, cz;
+                do {
+                    cx = (Math.random()-0.5)*500; cz = (Math.random()-0.5)*500;
+                } while (Math.hypot(cx, cz) < 60 || (cx > 50 && cx < 150)); 
+
+                trunk.position.set(cx, 15, cz); top.position.set(cx, 30, cz);
+                maps.candy.add(trunk); maps.candy.add(top); 
+                mapObstacles.candy.push({ type: 'cylinder', x: cx, y: 0, z: cz, radius: 2, h: 30 }); 
             }
+
+            // Rocce di cioccolato
+            for(let i=0; i<30; i++) {
+                const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(Math.random()*4+2), new THREE.MeshStandardMaterial({color: 0x4a2e15, roughness: 0.9}));
+                rock.position.set((Math.random()-0.5)*400, 2, (Math.random()-0.5)*400);
+                maps.candy.add(rock);
+            }
+
+            const truckGroup = new THREE.Group();
+            const cab = new THREE.Mesh(new THREE.BoxGeometry(15, 15, 12), new THREE.MeshStandardMaterial({color: 0xffffff})); cab.position.set(0, 10, -10);
+            const trailer = new THREE.Mesh(new THREE.BoxGeometry(20, 20, 30), new THREE.MeshStandardMaterial({color: 0xff66bb})); trailer.position.set(0, 12.5, 10);
+            truckGroup.add(cab); truckGroup.add(trailer);
+            truckGroup.position.set(-80, 0, -120); truckGroup.rotation.y = Math.PI/4;
+            maps.candy.add(truckGroup);
+            mapObstacles.candy.push({ type: 'box', x: -80, y: 0, z: -120, sizeX: 30, sizeZ: 45, h: 30 });
+            cameraObstacles.push(cab); cameraObstacles.push(trailer);
+
+            const syrupGroup = new THREE.Group();
+            const sBody = new THREE.Mesh(new THREE.CylinderGeometry(3, 4, 8), new THREE.MeshStandardMaterial({color: 0x8b4513, transparent: true, opacity: 0.9}));
+            const sNeck = new THREE.Mesh(new THREE.CylinderGeometry(1, 3, 3), new THREE.MeshStandardMaterial({color: 0x8b4513})); sNeck.position.y = 5.5;
+            syrupGroup.add(sBody); syrupGroup.add(sNeck);
+            createItem("sciroppo", "Sciroppo d'Acero", "candy", syrupGroup, -100, 5, -140); 
+
+            // 2. MANSION
+            const canvasW = document.createElement('canvas'); canvasW.width = 256; canvasW.height = 256;
+            const ctxW = canvasW.getContext('2d');
+            ctxW.fillStyle = '#221100'; ctxW.fillRect(0,0,256,256);
+            ctxW.fillStyle = '#331a00'; ctxW.fillRect(0,0,128,128); ctxW.fillRect(128,128,128,128);
+            const woodTex = new THREE.CanvasTexture(canvasW); woodTex.wrapS = woodTex.wrapT = THREE.RepeatWrapping; woodTex.repeat.set(40,40);
+
+            const mansionFloor = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), new THREE.MeshStandardMaterial({map: woodTex}));
+            mansionFloor.rotation.x = -Math.PI/2; maps.mansion.add(mansionFloor); cameraObstacles.push(mansionFloor);
+
+            for(let i=0; i<40; i++) { 
+                const isLib = Math.random() > 0.5;
+                const sx = isLib ? 30 : 10; const sz = isLib ? 10 : 30;
+                const wall = new THREE.Mesh(new THREE.BoxGeometry(sx, 40, sz), new THREE.MeshStandardMaterial({color: isLib ? 0x3e2723 : 0x111111}));
+                let cx, cz;
+                do { cx = (Math.random()-0.5)*400; cz = (Math.random()-0.5)*400; } while (Math.hypot(cx, cz) < 60); 
+                wall.position.set(cx, 20, cz); maps.mansion.add(wall);
+                mapObstacles.mansion.push({ type: 'box', x: cx, y: 0, z: cz, sizeX: sx, sizeZ: sz, h: 40 }); 
+                cameraObstacles.push(wall);
+            }
+
+            const carpet = new THREE.Mesh(new THREE.PlaneGeometry(20, 200), new THREE.MeshStandardMaterial({color: 0x880000}));
+            carpet.rotation.x = -Math.PI/2; carpet.position.set(0, 0.2, 50); maps.mansion.add(carpet);
+
+            const maskGroup = new THREE.Group();
+            const maskBase = new THREE.Mesh(new THREE.BoxGeometry(6, 8, 1), new THREE.MeshStandardMaterial({color: 0xffffff}));
+            maskGroup.add(maskBase);
+            createItem("maschera", "Maschera della Commedia", "mansion", maskGroup, 120, 6, 120);
+
+            // 3. SPIAGGIA
+            const beachFloor = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), new THREE.MeshStandardMaterial({color: 0xebd599, roughness: 1}));
+            beachFloor.rotation.x = -Math.PI/2; maps.beach.add(beachFloor); cameraObstacles.push(beachFloor);
+            
+            const oceanTex = new THREE.CanvasTexture(createRiverCanvas('#00aaff', '#0077ff'));
+            oceanTex.wrapS = oceanTex.wrapT = THREE.RepeatWrapping; oceanTex.repeat.set(10, 10);
+            const ocean = new THREE.Mesh(new THREE.PlaneGeometry(800, 400), new THREE.MeshStandardMaterial({map: oceanTex, transparent:true, opacity:0.8}));
+            ocean.rotation.x = -Math.PI/2; ocean.position.set(0, -0.5, 200); 
+            maps.beach.add(ocean); animatedRivers.push(oceanTex);
+
+            for(let i=0; i<15; i++) {
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2, 20), new THREE.MeshStandardMaterial({color: 0x8b4513}));
+                trunk.position.set((Math.random()-0.5)*300, 10, -50 - Math.random()*150);
+                trunk.rotation.z = (Math.random()-0.5)*0.2;
+                maps.beach.add(trunk);
+                mapObstacles.beach.push({ type: 'cylinder', x: trunk.position.x, y: 0, z: trunk.position.z, radius: 2, h: 20 });
+                
+                for(let j=0; j<5; j++) {
+                    const leaf = new THREE.Mesh(new THREE.ConeGeometry(3, 15, 3), new THREE.MeshStandardMaterial({color: 0x228b22}));
+                    leaf.position.set(trunk.position.x, 20, trunk.position.z);
+                    leaf.rotation.x = Math.PI/2; leaf.rotation.z = (j/5)*Math.PI*2;
+                    maps.beach.add(leaf);
+                }
+            }
+
+            const creamGroup = new THREE.Group();
+            const crBody = new THREE.Mesh(new THREE.BoxGeometry(4, 7, 3), new THREE.MeshStandardMaterial({color: 0xffffff}));
+            creamGroup.add(crBody);
+            createItem("crema", "Crema Solare", "beach", creamGroup, -150, 4, -100);
+
+            // 4. DUNGEON
+            const dungeonFloor = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), new THREE.MeshStandardMaterial({color: 0x444444}));
+            dungeonFloor.rotation.x = -Math.PI/2; maps.dungeon.add(dungeonFloor); cameraObstacles.push(dungeonFloor);
+            
+            for(let i=0; i<20; i++) {
+                const pillar = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 60), new THREE.MeshStandardMaterial({color: 0x333333}));
+                let cx = (Math.random()-0.5)*400; let cz = (Math.random()-0.5)*400;
+                if(Math.hypot(cx, cz) > 40) {
+                    pillar.position.set(cx, 30, cz); maps.dungeon.add(pillar);
+                    mapObstacles.dungeon.push({ type: 'cylinder', x: cx, y: 0, z: cz, radius: 4, h: 60 });
+                    cameraObstacles.push(pillar);
+                }
+            }
+
+            const crownGroup = new THREE.Group();
+            const crownBase = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 2, 16), new THREE.MeshStandardMaterial({color: 0xffaa00, metalness:0.8, roughness:0.2}));
+            crownGroup.add(crownBase);
+            createItem("corona", "Corona Reale", "dungeon", crownGroup, 0, 5, -150);
+
+            // Void e Maze
+            maps.void.add(new THREE.Mesh(new THREE.PlaneGeometry(800,800), new THREE.MeshBasicMaterial({color:0x000000})));
+        }
+
+        function createRiverCanvas(c1, c2) {
+            const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = c1; ctx.fillRect(0,0,256,256);
+            ctx.fillStyle = c2;
+            for(let i=0; i<20; i++) {
+                ctx.beginPath(); ctx.ellipse(Math.random()*256, Math.random()*256, 10+Math.random()*20, 2+Math.random()*5, 0, 0, Math.PI*2); ctx.fill();
+            }
+            return c;
         }
 
         function applyCharacterTexture(name, pngUrl, mesh) {
@@ -586,28 +925,27 @@
             playerSprite.position.y = 6; playerSprite.castShadow = true;
             playerGroup.add(playerSprite);
             
-            playerGroup.position.set(0, 0, 0); // Centro mappa iniziale
+            playerGroup.position.set(0, 0, 0);
 
             cameraPivot = new THREE.Object3D();
             cameraPivot.position.y = 8; 
             playerGroup.add(cameraPivot);
 
-            camera.position.set(0, 6, 28); 
+            camera.position.copy(idealCamPos); 
             cameraPivot.add(camera);
             
             scene.add(playerGroup);
         }
 
         function createAllCharacters() {
-            // Posizioni nel circo
             const circusPositions = [
-                { id: "jax", x: -100, z: 0 }, // Vicino alle porte
-                { id: "caine", x: 100, z: 0 }, // Sul palco
+                { id: "jax", x: -40, z: -80 },
+                { id: "caine", x: 110, z: 0 },
                 { id: "ragatha", x: 20, z: -40 },
-                { id: "kinger", x: -80, z: 80 }, // Nel fortino
+                { id: "kinger", x: -80, z: 80 },
                 { id: "gangle", x: -20, z: 60 }, 
                 { id: "zooble", x: 50, z: 50 },  
-                { id: "bubble", x: 110, z: 10 }  // Vicino a Caine
+                { id: "bubble", x: 120, z: 15 }
             ];
 
             circusPositions.forEach(posInfo => {
@@ -623,56 +961,77 @@
                 
                 mesh.position.set(posInfo.x, h, posInfo.z);
                 mesh.castShadow = true;
-                scene.add(mesh); // Aggiunti alla scena globale, li teletrasporteremo manualmente
+                scene.add(mesh);
 
                 characters.push({
-                    id: charInfo.id, name: charInfo.name, mesh: mesh, startY: h, is3D: false,
+                    id: charInfo.id, name: charInfo.name, mesh: mesh, startY: h,
                     circusPos: new THREE.Vector3(posInfo.x, h, posInfo.z),
-                    advPos: new THREE.Vector3(posInfo.x * 0.5, h, posInfo.z * 0.5 + 50), // Posizioni condensate in avventura
-                    moveDir: new THREE.Vector3(Math.random()-0.5, 0, Math.random()-0.5).normalize(),
-                    moveTimer: Math.random() * 100 + 50,
-                    isStatic: (charInfo.id === 'caine' || charInfo.id === 'bubble' || charInfo.id === 'kinger')
+                    currentArea: new THREE.Vector3(posInfo.x, h, posInfo.z),
+                    targetPos: null, waitTimer: 0,
+                    isStatic: (charInfo.id === 'caine' || charInfo.id === 'bubble')
                 });
             });
         }
 
-        // Sistema di cambio mappa
         function changeMap(targetMap, loadText, onComplete) {
-            document.exitPointerLock();
+            if(document.pointerLockElement) document.exitPointerLock();
+            
+            keys.w = false; keys.a = false; keys.s = false; keys.d = false; keys.space = false; keys.e = false; keys.eJustPressed = false;
+            joystickActive = false; joystickDir = {x:0, y:0};
+
             const loadingScreen = document.getElementById('loading-screen');
             document.getElementById('loading-text').innerText = loadText;
             loadingScreen.style.display = 'flex';
+            
             isPlaying = false;
 
             setTimeout(() => {
+                for(let key in maps) maps[key].visible = false;
+                
                 currentMap = targetMap;
-                if (targetMap === 'adventure') {
-                    circusGroup.visible = false;
-                    adventureGroup.visible = true;
-                    scene.fog.color.setHex(0xffaa55); // Cambia atmosfera
-                    
-                    // Muovi player
-                    playerGroup.position.set(0, 0, 0);
-                    // Muovi personaggi
-                    characters.forEach(c => c.mesh.position.copy(c.advPos));
-                } else {
-                    circusGroup.visible = true;
-                    adventureGroup.visible = false;
-                    scene.fog.color.setHex(0x050510);
-                    
-                    playerGroup.position.set(0, 0, 0);
-                    characters.forEach(c => c.mesh.position.copy(c.circusPos));
-                }
+                if(!maps[currentMap]) currentMap = 'circus';
+                maps[currentMap].visible = true;
+
+                if (currentMap === 'circus') { scene.background.setHex(0x6eb5ff); scene.fog.color.setHex(0x6eb5ff); }
+                else if (currentMap === 'candy') { scene.background.setHex(0xffaacc); scene.fog.color.setHex(0xffaacc); }
+                else if (currentMap === 'mansion') { scene.background.setHex(0x0a0510); scene.fog.color.setHex(0x0a0510); }
+                else if (currentMap === 'beach') { scene.background.setHex(0x87CEEB); scene.fog.color.setHex(0x87CEEB); }
+                else if (currentMap === 'dungeon') { scene.background.setHex(0x110505); scene.fog.color.setHex(0x110505); }
+                else { scene.background.setHex(0x000000); scene.fog.color.setHex(0x000000); }
+                
+                playerGroup.position.set(0, 30, 0); 
+                velocityY = 0; 
+                cameraPivot.rotation.set(0,0,0);
+                playerGroup.rotation.set(0,0,0);
+
+                characters.forEach(c => {
+                    c.targetPos = null; c.waitTimer = 50; 
+                    if(currentMap === 'circus') {
+                        c.mesh.position.copy(c.circusPos);
+                        c.currentArea.copy(c.circusPos);
+                    } else {
+                        let newPos = new THREE.Vector3((Math.random()-0.5)*40, c.startY, (Math.random()-0.5)*40);
+                        c.mesh.position.copy(newPos);
+                        c.currentArea.copy(newPos); 
+                    }
+                });
+                
+                camera.position.copy(idealCamPos);
 
                 loadingScreen.style.display = 'none';
                 isPlaying = true;
-                renderer.domElement.requestPointerLock();
+                
+                if(window.innerWidth > 900) renderer.domElement.requestPointerLock(); 
                 if(onComplete) onComplete();
-            }, 2000); // Finto tempo di caricamento (2 secondi)
+            }, 2500); 
         }
 
         function setupInputs() {
             document.addEventListener('keydown', (e) => {
+                if(isAIChatting) {
+                    if(e.key === 'Enter') submitAIChat();
+                    return; 
+                }
                 if(e.key.toLowerCase() === 'w') keys.w = true;
                 if(e.key.toLowerCase() === 'a') keys.a = true;
                 if(e.key.toLowerCase() === 's') keys.s = true;
@@ -682,20 +1041,35 @@
                     if(!keys.e) keys.eJustPressed = true;
                     keys.e = true;
                 }
+                if(e.key.toLowerCase() === 'q') {
+                    if(!keys.q) activatePerk();
+                    keys.q = true;
+                }
             });
 
             document.addEventListener('keyup', (e) => {
+                if(isAIChatting) return;
                 if(e.key.toLowerCase() === 'w') keys.w = false;
                 if(e.key.toLowerCase() === 'a') keys.a = false;
                 if(e.key.toLowerCase() === 's') keys.s = false;
                 if(e.key.toLowerCase() === 'd') keys.d = false;
                 if(e.key === ' ') keys.space = false;
                 if(e.key.toLowerCase() === 'e') keys.e = false;
+                if(e.key.toLowerCase() === 'q') keys.q = false;
+            });
+
+            document.getElementById('perk-btn').addEventListener('touchstart', (e) => {
+                e.preventDefault(); activatePerk();
+            }, {passive: false});
+            document.getElementById('perk-btn').addEventListener('mousedown', (e) => {
+                e.preventDefault(); activatePerk();
             });
 
             const canvas = renderer.domElement;
             canvas.addEventListener('click', () => {
-                if(isPlaying && !isLocked && !isInDialogue) canvas.requestPointerLock();
+                if(isPlaying && !isLocked && !isInDialogue && window.innerWidth > 900) {
+                    canvas.requestPointerLock();
+                }
             });
 
             document.addEventListener('pointerlockchange', () => {
@@ -709,13 +1083,178 @@
                 cameraPivot.rotation.x -= e.movementY * sensitivity;
                 cameraPivot.rotation.x = Math.max(-Math.PI/3, Math.min(Math.PI/6, cameraPivot.rotation.x));
             });
+
+            const btnJump = document.getElementById('m-btn-jump');
+            const btnInt = document.getElementById('m-btn-interact');
+            
+            btnJump.addEventListener('touchstart', (e) => { e.preventDefault(); keys.space = true; }, {passive: false});
+            btnJump.addEventListener('touchend', (e) => { e.preventDefault(); keys.space = false; }, {passive: false});
+            
+            btnInt.addEventListener('touchstart', (e) => { 
+                e.preventDefault(); 
+                if(!keys.e) keys.eJustPressed = true; 
+                keys.e = true; 
+            }, {passive: false});
+            btnInt.addEventListener('touchend', (e) => { e.preventDefault(); keys.e = false; }, {passive: false});
+
+            const joyZone = document.getElementById('joystick-zone');
+            const joyBase = document.getElementById('joystick-base');
+            const joyStick = document.getElementById('joystick-stick');
+            const maxJoyDist = 40;
+
+            joyZone.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                for(let touch of e.changedTouches) {
+                    if(!joystickActive) {
+                        joystickActive = true; joystickId = touch.identifier;
+                        updateJoystick(touch);
+                    }
+                }
+            }, {passive: false});
+
+            joyZone.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                for(let touch of e.changedTouches) {
+                    if(touch.identifier === joystickId) updateJoystick(touch);
+                }
+            }, {passive: false});
+
+            const endJoystick = (e) => {
+                for(let touch of e.changedTouches) {
+                    if(touch.identifier === joystickId) {
+                        joystickActive = false; joystickId = null;
+                        joystickDir = {x:0, y:0};
+                        joyStick.style.transform = `translate(-50%, -50%)`;
+                    }
+                }
+            };
+            joyZone.addEventListener('touchend', endJoystick);
+            joyZone.addEventListener('touchcancel', endJoystick);
+
+            function updateJoystick(touch) {
+                const rect = joyBase.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                let dx = touch.clientX - centerX;
+                let dy = touch.clientY - centerY;
+                const dist = Math.hypot(dx, dy);
+                
+                if (dist > maxJoyDist) { dx = (dx/dist)*maxJoyDist; dy = (dy/dist)*maxJoyDist; }
+                joyStick.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+                
+                joystickDir.x = dx / maxJoyDist;
+                joystickDir.y = dy / maxJoyDist;
+            }
+
+            document.addEventListener('touchstart', (e) => {
+                if(e.target.closest('#mobile-controls') || e.target.closest('#perk-ui') || e.target.tagName === 'BUTTON') return;
+                e.preventDefault();
+                for(let touch of e.changedTouches) {
+                    if(touch.clientX > window.innerWidth / 2 && touchLookId === null) {
+                        touchLookId = touch.identifier;
+                        lastTouchX = touch.clientX; lastTouchY = touch.clientY;
+                    }
+                }
+            }, {passive: false});
+
+            document.addEventListener('touchmove', (e) => {
+                if(e.target.closest('#mobile-controls') || e.target.closest('#perk-ui') || e.target.tagName === 'BUTTON') return;
+                e.preventDefault();
+                if(!isPlaying || isInDialogue) return;
+                
+                for(let touch of e.changedTouches) {
+                    if(touch.identifier === touchLookId) {
+                        const dx = touch.clientX - lastTouchX;
+                        const dy = touch.clientY - lastTouchY;
+                        const sens = 0.005;
+                        playerGroup.rotation.y -= dx * sens;
+                        cameraPivot.rotation.x -= dy * sens;
+                        cameraPivot.rotation.x = Math.max(-Math.PI/3, Math.min(Math.PI/6, cameraPivot.rotation.x));
+                        lastTouchX = touch.clientX; lastTouchY = touch.clientY;
+                    }
+                }
+            }, {passive: false});
+
+            const endLook = (e) => {
+                for(let touch of e.changedTouches) {
+                    if(touch.identifier === touchLookId) touchLookId = null;
+                }
+            };
+            document.addEventListener('touchend', endLook);
+            document.addEventListener('touchcancel', endLook);
+        }
+
+        function activatePerk() {
+            if(perkCooldown <= 0 && isPlaying && !isInDialogue && interactableItems.length > 0) {
+                isPerkActive = true;
+                perkActiveTime = 5;
+                document.getElementById('perk-btn').classList.add('active');
+                
+                interactableItems.forEach(item => {
+                    const outGroup = item.mesh.children.find(c => c.name === 'outlineGroup');
+                    if(outGroup) {
+                        outGroup.children.forEach(out => {
+                            out.material.depthTest = false; 
+                            out.material.color.setHex(0x32ff64); 
+                        });
+                    }
+                });
+            }
         }
 
         function startGame() {
             document.getElementById('start-screen').style.display = 'none';
             isPlaying = true;
-            renderer.domElement.requestPointerLock();
-            animate();
+            if (window.innerWidth > 900) renderer.domElement.requestPointerLock();
+            if (window.innerWidth < 900) toggleFullscreen(); 
+        }
+
+        function updateTaskbar() {
+            const epList = document.getElementById('episodes-list');
+            const missionContent = document.getElementById('current-mission-content');
+            if(!epList || !missionContent) return;
+
+            epList.innerHTML = '';
+            
+            if (currentEpIndex >= episodesData.length) {
+                epList.innerHTML = "<div class='ep-item active' style='color:#32ff64'>TUTTI GLI EPISODI COMPLETATI!</div>";
+                missionContent.innerHTML = "<div class='mission-text'>Non ci sono altre missioni al momento. Goditi l'esplorazione!</div>";
+                return;
+            }
+
+            episodesData.forEach((ep, index) => {
+                const epDiv = document.createElement('div');
+                epDiv.className = 'ep-item';
+                if (index < currentEpIndex) {
+                    epDiv.classList.add('done'); epDiv.innerText = `${ep.title}`;
+                } else if (index === currentEpIndex) {
+                    epDiv.classList.add('active'); epDiv.innerText = ep.title;
+                    setTimeout(() => { if(epDiv) epDiv.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100);
+                } else {
+                    epDiv.innerText = `Ep ${index+1}: ???`;
+                }
+                epList.appendChild(epDiv);
+            });
+
+            let displayStep = episodesData[currentEpIndex].steps[currentStepIndex];
+            if(displayStep && displayStep.action) {
+                displayStep = { icon: "🌍", desc: "Preparati per viaggiare..." }; 
+            }
+
+            if(displayStep) {
+                missionContent.innerHTML = `
+                    <div class="mission-content">
+                        <div class="mission-icon">${displayStep.icon}</div>
+                        <div class="mission-text">${displayStep.desc}</div>
+                    </div>
+                `;
+                missionContent.parentElement.style.transform = 'scale(1.05)';
+                missionContent.parentElement.style.borderColor = '#32ff64';
+                setTimeout(() => {
+                    missionContent.parentElement.style.transform = 'scale(1)';
+                    missionContent.parentElement.style.borderColor = '#ff3366';
+                }, 500);
+            }
         }
 
         let dialogData = { lines: [], currentIndex: 0, callback: null };
@@ -747,25 +1286,22 @@
             currentStepIndex++;
             let currentEpisodeData = episodesData[currentEpIndex];
             
-            // Controlla se il prossimo step è un'azione (es: cambio mappa)
             if (currentStepIndex < currentEpisodeData.steps.length) {
                 let nextStep = currentEpisodeData.steps[currentStepIndex];
+                
                 if (nextStep.action === "load_map") {
                     changeMap(nextStep.map, nextStep.loadText || "CARICAMENTO...", () => {
-                        // Dopo il caricamento, avanza automaticamente allo step successivo
-                        processNextStoryStep();
+                        setTimeout(() => processNextStoryStep(), 100);
                     });
                 } else {
                     updateTaskbar();
                 }
             } else {
-                // Fine Episodio
                 currentEpIndex++;
                 currentStepIndex = 0;
                 
-                // Se il nuovo episodio inizia con un'azione, processala
                 if(currentEpIndex < episodesData.length && episodesData[currentEpIndex].steps[0].action) {
-                     processNextStoryStep();
+                     setTimeout(() => processNextStoryStep(), 100);
                 } else {
                     updateTaskbar();
                 }
@@ -774,14 +1310,18 @@
 
         function checkInteractions() {
             if(isInDialogue) {
-                if (keys.eJustPressed) {
-                    keys.eJustPressed = false;
-                    advanceDialogue();
-                }
+                if (keys.eJustPressed) { keys.eJustPressed = false; advanceDialogue(); }
                 return; 
             }
 
             characters.forEach(c => c.mesh.material.emissive.setHex(0x000000));
+            
+            if(!isPerkActive) {
+                interactableItems.forEach(i => {
+                    const outGroup = i.mesh.children.find(c => c.name === 'outlineGroup');
+                    if(outGroup) outGroup.children.forEach(out => out.material.color.setHex(0xffcc00));
+                }); 
+            }
 
             const prompt = document.getElementById('interaction-prompt');
             const floatingName = document.getElementById('floating-name');
@@ -789,91 +1329,265 @@
             floatingName.style.display = 'none';
 
             if (currentEpIndex >= episodesData.length) return;
+            const currentStepData = episodesData[currentEpIndex]?.steps[currentStepIndex];
+            if (!currentStepData) return;
 
             raycaster.setFromCamera(centerPoint, camera);
-            const intersects = raycaster.intersectObjects(characters.map(c => c.mesh));
+            
+            let interactables = [...characters.map(c => c.mesh)];
+            const visibleItems = interactableItems.filter(i => maps[i.mapName].visible && i.mesh.visible);
+            interactables = interactables.concat(visibleItems.map(i => i.mesh));
+
+            const intersects = raycaster.intersectObjects(interactables, true); 
 
             if (intersects.length > 0) {
-                const hitMesh = intersects[0].object;
+                let hitMesh = intersects[0].object;
+                while(hitMesh.parent && hitMesh.parent.type === 'Group' && hitMesh.parent.name !== 'outlineGroup') {
+                    hitMesh = hitMesh.parent;
+                }
+
                 const nearestChar = characters.find(c => c.mesh === hitMesh);
-
                 if (nearestChar) {
-                    const dist = playerGroup.position.distanceTo(nearestChar.mesh.position);
-
-                    if (dist < 80) {
-                        const charPos = nearestChar.mesh.position.clone();
-                        charPos.y += 12; 
-                        charPos.project(camera);
-                        const x = (charPos.x * 0.5 + 0.5) * window.innerWidth;
-                        const y = (charPos.y * -0.5 + 0.5) * window.innerHeight;
-                        
-                        if (charPos.z < 1) {
-                            floatingName.innerText = nearestChar.name;
-                            floatingName.style.left = `${x}px`; floatingName.style.top = `${y}px`;
-                            floatingName.style.display = 'block';
-                        }
-                    }
-
-                    if (dist < 25) {
-                        nearestChar.mesh.material.emissive.setHex(0x333333); 
-                        prompt.style.display = 'block';
-
-                        if (keys.eJustPressed) {
-                            keys.eJustPressed = false;
-                            prompt.style.display = 'none';
-                            floatingName.style.display = 'none';
-                            
-                            const currentStepData = episodesData[currentEpIndex].steps[currentStepIndex];
-
-                            if (currentStepData && !currentStepData.action && nearestChar.id === currentStepData.target) {
-                                startDialogue(nearestChar.name, currentStepData.dialog, () => {
-                                    processNextStoryStep();
-                                });
-                            } else {
-                                let genericText = ["Sto cercando di non impazzire, Pomni.", "Oggi non è giornata."];
-                                if(nearestChar.id === 'caine') genericText = ["Vai avanti con l'avventura! Non c'è tempo da perdere!"];
-                                if(nearestChar.id === 'jax') genericText = ["Sei noiosa quanto Ragatha."];
-                                startDialogue(nearestChar.name, genericText, null);
-                            }
-                        }
+                    handleCharacterInteraction(nearestChar, currentStepData, prompt, floatingName);
+                } else {
+                    const nearestItem = visibleItems.find(i => i.mesh === hitMesh || i.mesh.children.includes(hitMesh));
+                    if(nearestItem) {
+                        handleItemInteraction(nearestItem, currentStepData, prompt, floatingName);
                     }
                 }
             }
             keys.eJustPressed = false; 
         }
 
+        function handleCharacterInteraction(nearestChar, currentStepData, prompt, floatingName) {
+            const dist = playerGroup.position.distanceTo(nearestChar.mesh.position);
+
+            if (dist < 80) {
+                const charPos = nearestChar.mesh.position.clone();
+                charPos.y += 12; charPos.project(camera);
+                const x = (charPos.x * 0.5 + 0.5) * window.innerWidth;
+                const y = (charPos.y * -0.5 + 0.5) * window.innerHeight;
+                if (charPos.z < 1) {
+                    floatingName.innerText = nearestChar.name;
+                    floatingName.style.left = `${x}px`; floatingName.style.top = `${y}px`;
+                    floatingName.style.display = 'block';
+                }
+            }
+
+            if (dist < 25) {
+                nearestChar.mesh.material.emissive.setHex(0x333333); 
+                prompt.innerText = "Premi E (o PARLA)";
+                prompt.style.display = 'block';
+
+                if (keys.eJustPressed) {
+                    keys.eJustPressed = false;
+                    prompt.style.display = 'none';
+                    floatingName.style.display = 'none';
+                    
+                    if (!currentStepData.action && !currentStepData.item && nearestChar.id === currentStepData.target) {
+                        startDialogue(nearestChar.name, currentStepData.dialog, () => {
+                            processNextStoryStep();
+                        });
+                    } else {
+                        openAIChat(nearestChar);
+                    }
+                }
+            }
+        }
+
+        function handleItemInteraction(nearestItem, currentStepData, prompt, floatingName) {
+            const dist = playerGroup.position.distanceTo(nearestItem.mesh.position);
+
+            if (dist < 80) {
+                const itemPos = nearestItem.mesh.position.clone();
+                itemPos.y += 6; itemPos.project(camera);
+                const x = (itemPos.x * 0.5 + 0.5) * window.innerWidth;
+                const y = (itemPos.y * -0.5 + 0.5) * window.innerHeight;
+                if (itemPos.z < 1) {
+                    floatingName.innerText = nearestItem.name;
+                    floatingName.style.left = `${x}px`; floatingName.style.top = `${y}px`;
+                    floatingName.style.display = 'block';
+                }
+            }
+
+            if (dist < 30) {
+                if(!isPerkActive) {
+                    const outGroup = nearestItem.mesh.children.find(c => c.name === 'outlineGroup');
+                    if(outGroup) outGroup.children.forEach(out => out.material.color.setHex(0xffffff)); 
+                }
+                
+                prompt.innerText = "Premi E per RACCOGLIERE";
+                prompt.style.display = 'block';
+
+                if (keys.eJustPressed) {
+                    keys.eJustPressed = false;
+                    prompt.style.display = 'none';
+                    floatingName.style.display = 'none';
+                    
+                    if (nearestItem.id === "magic_canvas") {
+                        // Apri il prompt per generare l'immagine
+                        document.exitPointerLock();
+                        document.getElementById('imagen-ui').style.display = 'flex';
+                        document.getElementById('imagen-input').value = '';
+                        document.getElementById('imagen-input').focus();
+                    } else if (currentStepData.item && nearestItem.id === currentStepData.item) {
+                        nearestItem.mesh.visible = false; 
+                        startDialogue("Sistema", ["Hai raccolto: " + nearestItem.name + "!"], () => {
+                            processNextStoryStep();
+                        });
+                    } else {
+                        startDialogue("Sistema", ["Questo non ti serve ora."], null);
+                    }
+                }
+            }
+        }
+
         function updateNPCs(camWorldPos) {
+            let missionTargetId = null;
+            if(currentEpIndex < episodesData.length) {
+                const step = episodesData[currentEpIndex].steps[currentStepIndex];
+                if(step && step.target) missionTargetId = step.target;
+            }
+
             characters.forEach(char => {
-                char.mesh.lookAt(camWorldPos);
+                if(isInDialogue && char.mesh.material.emissive.getHex() !== 0x000000) {
+                    char.mesh.lookAt(camWorldPos);
+                } else if(char.targetPos) {
+                    const lookTarget = char.mesh.position.clone().add(char.targetPos.clone().sub(char.mesh.position).normalize());
+                    lookTarget.y = char.mesh.position.y;
+                    char.mesh.lookAt(lookTarget);
+                } else {
+                    char.mesh.lookAt(camWorldPos);
+                }
 
                 if(char.id === 'caine' || char.id === 'bubble') {
                     char.mesh.position.y = char.startY + Math.sin(Date.now() * 0.002) * 1.5;
                 }
 
                 if(!char.isStatic && !isInDialogue) {
-                    if(char.moveTimer > 0) {
-                        char.moveTimer--;
-                        const newPos = char.mesh.position.clone().add(char.moveDir.clone().multiplyScalar(0.05));
-                        
-                        // Resta nei limiti a seconda della mappa
-                        const limit = currentMap === 'circus' ? mapRadius - 20 : 300;
-                        if(newPos.length() < limit) {
-                            char.mesh.position.x = newPos.x;
-                            char.mesh.position.z = newPos.z;
-                        } else {
-                             char.moveDir.negate();
+                    if(char.waitTimer > 0) {
+                        char.waitTimer--;
+                        if(char.waitTimer <= 0) {
+                            let validTarget = false;
+                            let targetAttempts = 0;
+                            
+                            while(!validTarget && targetAttempts < 10) {
+                                targetAttempts++;
+                                
+                                if(char.id === missionTargetId) {
+                                    char.targetPos = playerGroup.position.clone().add(new THREE.Vector3((Math.random()-0.5)*60, 0, (Math.random()-0.5)*60));
+                                } else {
+                                    char.targetPos = char.currentArea.clone().add(new THREE.Vector3((Math.random()-0.5)*80, 0, (Math.random()-0.5)*80));
+                                }
+                                char.targetPos.y = char.startY;
+                                
+                                let inObstacle = false;
+                                let obsList = mapObstacles[currentMap] || [];
+                                for(let obs of obsList) {
+                                    if(obs.type === 'box') {
+                                        if(char.targetPos.x > obs.x - obs.sizeX/2 - 4 && char.targetPos.x < obs.x + obs.sizeX/2 + 4 &&
+                                           char.targetPos.z > obs.z - obs.sizeZ/2 - 4 && char.targetPos.z < obs.z + obs.sizeZ/2 + 4) {
+                                            inObstacle = true; break;
+                                        }
+                                    } else if(obs.type === 'cylinder') {
+                                        if(Math.hypot(char.targetPos.x - obs.x, char.targetPos.z - obs.z) < obs.radius + 4) {
+                                            inObstacle = true; break;
+                                        }
+                                    }
+                                }
+                                if(!inObstacle) validTarget = true;
+                            }
+                            
+                            if(!validTarget) {
+                                char.targetPos = null; 
+                                char.waitTimer = 50;
+                            }
                         }
-                    } else {
-                        char.moveDir.set(Math.random()-0.5, 0, Math.random()-0.5).normalize();
-                        char.moveTimer = Math.random() * 200 + 100;
+                    } else if(char.targetPos) {
+                        const distToTarget = char.mesh.position.distanceTo(char.targetPos);
+                        if(distToTarget < 3) {
+                            char.targetPos = null;
+                            char.waitTimer = 100 + Math.random() * 200; 
+                        } else {
+                            const dir = char.targetPos.clone().sub(char.mesh.position).normalize();
+                            const newPos = char.mesh.position.clone().add(dir.multiplyScalar(0.08));
+                            
+                            // BOT AABB COLLISION DETECTION
+                            let hit = false;
+                            let obsList = mapObstacles[currentMap] || [];
+                            for(let obs of obsList) {
+                                if(obs.type === 'box') {
+                                    if(newPos.x > obs.x - obs.sizeX/2 - 3 && newPos.x < obs.x + obs.sizeX/2 + 3 &&
+                                       newPos.z > obs.z - obs.sizeZ/2 - 3 && newPos.z < obs.z + obs.sizeZ/2 + 3) {
+                                        hit = true; break;
+                                    }
+                                } else if(obs.type === 'cylinder') {
+                                    if(Math.hypot(newPos.x - obs.x, newPos.z - obs.z) < obs.radius + 3) {
+                                        hit = true; break;
+                                    }
+                                }
+                            }
+                            
+                            if(!hit) {
+                                char.mesh.position.x = newPos.x;
+                                char.mesh.position.z = newPos.z;
+                            } else {
+                                char.targetPos = null;
+                                char.waitTimer = 50;
+                            }
+                        }
                     }
                 }
             });
         }
 
         function animate() {
+            requestAnimationFrame(animate); 
+            
+            const now = performance.now();
+            const dt = (now - lastTime) / 1000;
+            lastTime = now;
+
             if (!isPlaying) return;
-            requestAnimationFrame(animate);
+
+            // Timer Perk
+            if (isPerkActive) {
+                perkActiveTime -= dt;
+                if (perkActiveTime <= 0) {
+                    isPerkActive = false;
+                    perkCooldown = 40;
+                    document.getElementById('perk-btn').classList.remove('active');
+                    document.getElementById('perk-timer-text').style.display = 'block';
+                    
+                    interactableItems.forEach(item => {
+                        const outGroup = item.mesh.children.find(c => c.name === 'outlineGroup');
+                        if(outGroup) {
+                            outGroup.children.forEach(out => {
+                                out.material.depthTest = true; 
+                                out.material.color.setHex(0xffcc00); 
+                            });
+                        }
+                    });
+                }
+            } else if (perkCooldown > 0) {
+                perkCooldown -= dt;
+                document.getElementById('perk-timer-text').innerText = Math.ceil(perkCooldown);
+                document.getElementById('perk-cooldown').style.height = (perkCooldown / 40 * 100) + '%';
+                if (perkCooldown <= 0) {
+                    perkCooldown = 0;
+                    document.getElementById('perk-timer-text').style.display = 'none';
+                    document.getElementById('perk-cooldown').style.height = '0%';
+                }
+            }
+
+            animatedRivers.forEach(tex => { tex.offset.y += 0.005; });
+            
+            interactableItems.forEach(i => {
+                if(i.mesh.visible) {
+                    i.mesh.rotation.y += 0.02;
+                    i.mesh.position.y += Math.sin(Date.now() * 0.005) * 0.02;
+                }
+            });
 
             if (!isInDialogue) {
                 let moveDir = new THREE.Vector3(0, 0, 0);
@@ -881,28 +1595,78 @@
                 if (keys.s) moveDir.z += 1; 
                 if (keys.a) moveDir.x -= 1; 
                 if (keys.d) moveDir.x += 1; 
+                if (joystickActive) { moveDir.x += joystickDir.x; moveDir.z += joystickDir.y; }
 
                 if(moveDir.length() > 0) {
                     moveDir.normalize();
                     moveDir.applyEuler(new THREE.Euler(0, playerGroup.rotation.y, 0));
-                    playerGroup.position.add(moveDir.multiplyScalar(speed));
+                    
+                    let vel = moveDir.multiplyScalar(speed);
+                    let nextX = playerGroup.position.x + vel.x;
+                    let nextZ = playerGroup.position.z + vel.z;
+
+                    let allowedX = true;
+                    let allowedZ = true;
+                    const padding = 3.0; 
+                    
+                    let obsList = mapObstacles[currentMap] || [];
+                    for(let obs of obsList) {
+                        if(obs.isOuterBoundary) continue;
+                        
+                        if (playerGroup.position.y >= (obs.y || 0) + obs.h - 1) continue; 
+                        
+                        if(obs.type === 'box') {
+                            let hx = obs.sizeX/2; let hz = obs.sizeZ/2;
+                            if(nextX > obs.x - hx - padding && nextX < obs.x + hx + padding &&
+                               playerGroup.position.z > obs.z - hz - padding && playerGroup.position.z < obs.z + hz + padding) {
+                                allowedX = false;
+                            }
+                            if(playerGroup.position.x > obs.x - hx - padding && playerGroup.position.x < obs.x + hx + padding &&
+                               nextZ > obs.z - hz - padding && nextZ < obs.z + hz + padding) {
+                                allowedZ = false;
+                            }
+                        } else if(obs.type === 'cylinder') {
+                            let distNow = Math.hypot(playerGroup.position.x - obs.x, playerGroup.position.z - obs.z);
+                            let nextDistX = Math.hypot(nextX - obs.x, playerGroup.position.z - obs.z);
+                            let nextDistZ = Math.hypot(playerGroup.position.x - obs.x, nextZ - obs.z);
+                            
+                            if(nextDistX < obs.radius + padding && nextDistX < distNow) { allowedX = false; }
+                            if(nextDistZ < obs.radius + padding && nextDistZ < distNow) { allowedZ = false; }
+                        }
+                    }
+
+                    if(allowedX) playerGroup.position.x = nextX;
+                    if(allowedZ) playerGroup.position.z = nextZ;
                 }
 
                 if (!isGrounded) velocityY -= gravity;
                 playerGroup.position.y += velocityY;
 
-                let floorLevel = 0;
+                let floorLevel = 0; 
                 
-                // Se siamo nel circo, controlliamo palco e fortino
                 if(currentMap === 'circus') {
-                    const stagePos = new THREE.Vector3(120, 0, 0); // Palco a x ~ 125
-                    if (Math.sqrt((playerGroup.position.x - stagePos.x)**2 + playerGroup.position.z**2) < 40) {
-                        floorLevel = 4;
-                    }
-                    
                     const distToCenter = playerGroup.position.length();
                     if(distToCenter > mapRadius - 5) {
                         playerGroup.position.setLength(mapRadius - 5);
+                    }
+                }
+
+                let obsList = mapObstacles[currentMap] || [];
+                for(let obs of obsList) {
+                    if (obs.h) {
+                        let isOver = false;
+                        if(obs.type === 'box') {
+                            if(Math.abs(playerGroup.position.x - obs.x) < obs.sizeX/2 + 2 && Math.abs(playerGroup.position.z - obs.z) < obs.sizeZ/2 + 2) isOver = true;
+                        } else if(obs.type === 'cylinder') {
+                            if(Math.hypot(playerGroup.position.x - obs.x, playerGroup.position.z - obs.z) < obs.radius + 2) isOver = true;
+                        }
+                        
+                        if (isOver) {
+                            let blockTop = (obs.y || 0) + obs.h;
+                            if (playerGroup.position.y >= blockTop - 2) { 
+                                if (blockTop > floorLevel) floorLevel = blockTop;
+                            }
+                        }
                     }
                 }
 
@@ -921,6 +1685,23 @@
                 }
             }
 
+            const pivotWorldPos = new THREE.Vector3();
+            cameraPivot.getWorldPosition(pivotWorldPos);
+            const camWorldTarget = idealCamPos.clone().applyMatrix4(cameraPivot.matrixWorld);
+            
+            const rayDir = new THREE.Vector3().subVectors(camWorldTarget, pivotWorldPos).normalize();
+            const maxDist = idealCamPos.length();
+            
+            camRaycaster.set(pivotWorldPos, rayDir);
+            const camIntersects = camRaycaster.intersectObjects(cameraObstacles);
+            
+            if (camIntersects.length > 0 && camIntersects[0].distance < maxDist) {
+                let safeDist = Math.max(2, camIntersects[0].distance - 1.5);
+                camera.position.copy(idealCamPos).setLength(safeDist);
+            } else {
+                camera.position.copy(idealCamPos);
+            }
+
             const camWorldPos = new THREE.Vector3();
             camera.getWorldPosition(camWorldPos);
             playerSprite.lookAt(camWorldPos); 
@@ -930,6 +1711,212 @@
             
             renderer.render(scene, camera);
         }
+
+        function openAIChat(character) {
+            isAIChatting = true;
+            currentAIChar = character;
+            document.exitPointerLock(); 
+            
+            const ui = document.getElementById('ai-chat-ui');
+            ui.style.display = 'flex';
+            document.getElementById('ai-chat-title').innerText = `Chiacchiera con ${character.name}`;
+            
+            const input = document.getElementById('ai-chat-input');
+            input.value = '';
+            input.focus();
+        }
+
+        function closeAIChat() {
+            isAIChatting = false;
+            currentAIChar = null;
+            document.getElementById('ai-chat-ui').style.display = 'none';
+            if(isPlaying && window.innerWidth > 900) renderer.domElement.requestPointerLock();
+        }
+
+        document.getElementById('ai-chat-cancel').addEventListener('click', closeAIChat);
+        document.getElementById('ai-chat-send').addEventListener('click', submitAIChat);
+
+        // Utility per Exponential Backoff sulle chiamate API
+        async function fetchWithBackoff(url, options, maxRetries = 3) {
+            for (let i = 0; i < maxRetries; i++) {
+                const res = await fetch(url, options);
+                if (res.status === 429 && i < maxRetries - 1) {
+                    await new Promise(resolve => setTimeout(resolve, Math.pow(2, i) * 1000));
+                    continue;
+                }
+                return res;
+            }
+            return fetch(url, options); 
+        }
+
+        // Funzioni di codifica audio per il TTS
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) bytes[i] = binaryString.charCodeAt(i);
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcm16, sampleRate) {
+            const numChannels = 1;
+            const byteRate = sampleRate * numChannels * 2;
+            const buffer = new ArrayBuffer(44 + pcm16.byteLength);
+            const view = new DataView(buffer);
+
+            const writeString = (offset, string) => {
+                for (let i = 0; i < string.length; i++) view.setUint8(offset + i, string.charCodeAt(i));
+            };
+
+            writeString(0, 'RIFF'); view.setUint32(4, 36 + pcm16.byteLength, true);
+            writeString(8, 'WAVE'); writeString(12, 'fmt ');
+            view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+            view.setUint16(22, numChannels, true); view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true); view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true); writeString(36, 'data');
+            view.setUint32(40, pcm16.byteLength, true);
+
+            const pcm8 = new Uint8Array(pcm16.buffer);
+            const pcmBuffer = new Uint8Array(buffer, 44);
+            pcmBuffer.set(pcm8);
+
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        async function submitAIChat() {
+            if(!currentAIChar) return;
+            const input = document.getElementById('ai-chat-input');
+            const userText = input.value.trim();
+            if(!userText) return;
+
+            const char = currentAIChar;
+            closeAIChat(); 
+            
+            startDialogue(char.name, ["(L'IA sta pensando...)"], null);
+
+            const apiKey = ""; 
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            let persona = "";
+            if(char.id === 'jax') persona = "Sei sarcastico, crudele, fai dispetti e prendi in giro tutti, specialmente Pomni. Ti annoi facilmente.";
+            else if(char.id === 'caine') persona = "Sei una IA ad alto volume, un ringmaster folle che censura le parolacce e crea avventure assurde e pericolose.";
+            else if(char.id === 'ragatha') persona = "Sei una bambola di pezza gentile e materna, ma nascondi una profonda ansia e disperazione per essere bloccata qui.";
+            else if(char.id === 'kinger') persona = "Sei un pezzo degli scacchi paranoico e impazzito. Dimentichi le cose, urli a caso e parli di collezioni di insetti.";
+            else if(char.id === 'gangle') persona = "Indossi la maschera della tragedia, sei sempre triste, piangi spesso perché Jax ti rompe la maschera della commedia.";
+            else if(char.id === 'zooble') persona = "Sei composta da pezzi misti, sei sempre enormemente scocciata, cinica, sarcastica e non vuoi mai partecipare alle avventure di Caine.";
+            else if(char.id === 'bubble') persona = "Sei una bolla di sapone caotica. Mangi cose disgustose, dici frasi inquietanti con voce allegra e Caine ti fa scoppiare spesso.";
+
+            const systemPrompt = `Interpreta fedelmente il personaggio di ${char.name} della web serie animata The Amazing Digital Circus. ${persona} Stai parlando con Pomni (il giocatore). Rispondi in italiano in modo MOLTO conciso (massimo 1 o 2 brevi frasi, non oltre le 20 parole). Resta rigorosamente nel personaggio.`;
+
+            const payload = {
+                contents: [{ role: "user", parts: [{ text: userText }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            try {
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates[0].content) {
+                    const aiResponse = result.candidates[0].content.parts[0].text;
+                    dialogData.lines = [aiResponse.replace(/\*/g, '')]; 
+                    document.getElementById('subtitle-text').innerText = dialogData.lines[0];
+
+                    // --- INTEGRAZIONE TTS (TEXT-TO-SPEECH) GEMINI API ---
+                    // Mappatura delle voci per personalità
+                    const voiceMap = {
+                        jax: "Puck",          // Upbeat/Sarcastico
+                        caine: "Zephyr",      // Bright/Energico
+                        ragatha: "Aoede",     // Breezy/Dolce
+                        kinger: "Algenib",    // Gravelly/Pazzo
+                        gangle: "Leda",       // Youthful/Triste
+                        zooble: "Charon",     // Informative/Scocciata
+                        bubble: "Enceladus"   // Breathy/Strana
+                    };
+                    const voiceName = voiceMap[char.id] || "Aoede";
+
+                    const ttsPayload = {
+                        contents: [{ parts: [{ text: dialogData.lines[0] }] }],
+                        generationConfig: {
+                            responseModalities: ["AUDIO"],
+                            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName } } }
+                        },
+                        model: "gemini-2.5-flash-preview-tts"
+                    };
+                    const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+                    
+                    try {
+                        const ttsRes = await fetchWithBackoff(ttsUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ttsPayload) });
+                        const ttsData = await ttsRes.json();
+                        const part = ttsData?.candidates?.[0]?.content?.parts?.[0];
+                        if (part?.inlineData?.data && part?.inlineData?.mimeType) {
+                            const match = part.inlineData.mimeType.match(/rate=(\d+)/);
+                            const sampleRate = match ? parseInt(match[1], 10) : 24000;
+                            const pcmData = base64ToArrayBuffer(part.inlineData.data);
+                            const pcm16 = new Int16Array(pcmData);
+                            const wavBlob = pcmToWav(pcm16, sampleRate);
+                            const audioUrl = URL.createObjectURL(wavBlob);
+                            const audio = new Audio(audioUrl);
+                            audio.play();
+                        }
+                    } catch(ttsError) {
+                        console.debug("Errore generazione TTS", ttsError);
+                    }
+                    // --- FINE INTEGRAZIONE TTS ---
+
+                } else {
+                    dialogData.lines = ["(Errore: Il nucleo IA è crashato.)"];
+                    document.getElementById('subtitle-text').innerText = dialogData.lines[0];
+                }
+            } catch(e) {
+                dialogData.lines = ["(Errore di connessione al Vuoto Digitale)"];
+                document.getElementById('subtitle-text').innerText = dialogData.lines[0];
+            }
+        }
+
+        // --- INTEGRAZIONE IMAGEN 4.0: GENERAZIONE IMMAGINI SULLA TELA ---
+        document.getElementById('imagen-send').addEventListener('click', async () => {
+            const promptText = document.getElementById('imagen-input').value.trim();
+            if(!promptText) return;
+            document.getElementById('imagen-loading').style.display = 'block';
+
+            const payload = { instances: { prompt: promptText }, parameters: { sampleCount: 1 } };
+            const apiKey = ""; 
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+
+            try {
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                
+                if (result.predictions && result.predictions.length > 0 && result.predictions[0].bytesBase64Encoded) {
+                    const imageUrl = `data:image/png;base64,${result.predictions[0].bytesBase64Encoded}`;
+                    const textureLoader = new THREE.TextureLoader();
+                    textureLoader.load(imageUrl, (texture) => {
+                        // Applica la texture generata direttamente sull'oggetto 3D (La Tela Magica)
+                        magicBoardMesh.material.map = texture;
+                        magicBoardMesh.material.color.setHex(0xffffff);
+                        magicBoardMesh.material.needsUpdate = true;
+                    });
+                    startDialogue("Gangle", ["Ecco fatto! L'ho dipinto per te con la magia dell'IA."], null);
+                }
+            } catch(e) {
+                console.error("Errore Imagen", e);
+                startDialogue("Gangle", ["Oh no... i miei colori si sono glitchati."], null);
+            }
+            
+            document.getElementById('imagen-loading').style.display = 'none';
+            document.getElementById('imagen-ui').style.display = 'none';
+            if(window.innerWidth > 900) renderer.domElement.requestPointerLock();
+        });
+
     </script>
 </body>
 </html>
